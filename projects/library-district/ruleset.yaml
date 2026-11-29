@@ -1,0 +1,98 @@
+# The Library District: ruleset extension of `sdc-crawler`.
+# Supplies the 8 shifting 7x7 medieval Escher street layouts, Wing mappings for
+# the 9 dusty occult/folk/poetry/metaphysics books, and calibrated thresholds
+# measured against the 72-dim MiniLM embedding surface.
+format: 2
+extension: { id: library-district, version: 0.1.0, title: The Library District }
+extends: { id: sdc-crawler, version: 0.1.0 }
+
+tables:
+  # Maps each of the 9 source books (0..8) to its Library Wing (0..3):
+  #   0: Arcana (Kybalion, Borderland, King in Yellow)
+  #   1: Folklore (Curious Myths, Celtic Fairy Tales)
+  #   2: Poetry (Blake, Coleridge)
+  #   3: Metaphysics (Hydriotaphia, Flatland)
+  wingSources: [0, 0, 0, 1, 1, 2, 2, 3, 3]
+
+  # Calibrated for 72-dim mean-centered MiniLM cosine similarities (-450..+700).
+  highSim: 165
+  midSim: 55
+  antiSim: -105
+  paradoxSim: -170
+  shiftThreshold: 7
+
+  # Eight 7x7 Escher stone street layouts:
+  #   0=wall, 1=cobble, 2=Escher-A(open ph 0,1), 3=Escher-B(open ph 1,2),
+  #   4=Escher-C(open ph 0,2), 5=North Arch, 6=East Arch, 7=South Arch, 8=West Arch
+  layouts:
+    # 0: Threshold Courtyard & Grand Rotunda (open cloister + hidden NW/NE Escher niches)
+    - [0, 0, 0, 5, 0, 0, 0,
+       0, 1, 3, 1, 1, 1, 0,
+       0, 1, 1, 1, 1, 1, 0,
+       8, 1, 1, 1, 1, 1, 6,
+       0, 1, 1, 1, 1, 1, 0,
+       0, 2, 1, 1, 1, 4, 0,
+       0, 0, 0, 7, 0, 0, 0]
+
+    # 1: The Pillared Cloister (flanking stone piers + shifting outer galleries)
+    - [0, 0, 0, 5, 0, 0, 0,
+       0, 2, 1, 1, 1, 1, 0,
+       0, 0, 1, 1, 1, 0, 0,
+       8, 1, 1, 1, 1, 1, 6,
+       0, 4, 1, 1, 1, 3, 0,
+       0, 1, 0, 1, 0, 2, 0,
+       0, 0, 0, 7, 0, 0, 0]
+
+    # 2: Narrow Viaduct (dramatic Eye of the Beholder stone bridge with Escher side spans)
+    - [0, 0, 0, 5, 0, 0, 0,
+       0, 0, 1, 1, 3, 1, 0,
+       0, 1, 1, 1, 3, 1, 0,
+       8, 1, 1, 1, 1, 1, 6,
+       0, 1, 1, 1, 1, 1, 0,
+       0, 0, 4, 1, 2, 0, 0,
+       0, 0, 0, 7, 0, 0, 0]
+
+    # 3: Inverted Arcade (asymmetric shifting bays & diagonal Escher shortcuts)
+    - [0, 0, 0, 5, 0, 0, 0,
+       0, 1, 1, 1, 1, 1, 0,
+       0, 1, 1, 1, 2, 1, 0,
+       8, 1, 1, 1, 1, 1, 6,
+       0, 3, 1, 1, 1, 0, 0,
+       0, 1, 1, 1, 4, 1, 0,
+       0, 0, 0, 7, 0, 0, 0]
+
+    # 4: The Sunken Well (central avenue split by shifting masonry buttresses)
+    - [0, 0, 0, 5, 0, 0, 0,
+       0, 0, 1, 1, 1, 1, 0,
+       0, 1, 1, 1, 1, 2, 0,
+       8, 1, 4, 1, 3, 1, 6,
+       0, 1, 1, 1, 1, 1, 0,
+       0, 1, 1, 1, 1, 0, 0,
+       0, 0, 0, 7, 0, 0, 0]
+
+    # 5: Twin Galleys (long north-south corridors joined by shifting transverse arches)
+    - [0, 0, 0, 5, 0, 0, 0,
+       0, 1, 1, 1, 1, 1, 0,
+       0, 1, 1, 1, 2, 1, 0,
+       8, 1, 1, 1, 1, 1, 6,
+       0, 1, 1, 1, 1, 1, 0,
+       0, 1, 0, 1, 3, 1, 0,
+       0, 0, 0, 7, 0, 0, 0]
+
+    # 6: Spiral Stairwell Plaza (Escher chambers wrapping around heavy stone piers)
+    - [0, 0, 0, 5, 0, 0, 0,
+       0, 1, 1, 1, 4, 1, 0,
+       0, 3, 1, 1, 1, 1, 0,
+       8, 1, 1, 1, 1, 1, 6,
+       0, 1, 1, 1, 1, 2, 0,
+       0, 1, 0, 1, 1, 1, 0,
+       0, 0, 0, 7, 0, 0, 0]
+
+    # 7: Chasm Overpass (high gothic spans & shifting corner reliquaries)
+    - [0, 0, 0, 5, 0, 0, 0,
+       0, 4, 1, 1, 1, 1, 0,
+       0, 1, 1, 1, 1, 4, 0,
+       8, 1, 1, 1, 1, 1, 6,
+       0, 2, 1, 1, 1, 3, 0,
+       0, 1, 1, 1, 1, 1, 0,
+       0, 0, 0, 7, 0, 0, 0]

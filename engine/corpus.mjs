@@ -116,11 +116,17 @@ export function cutPassages(texts, options = {}) {
   const seen = new Set();
   const passages = [];
   const counts = [];
+  const boost = opts.boost ? new Set(opts.boost.map((w) => w.toLowerCase())) : null;
+  const avoid = opts.avoid ? new Set(opts.avoid.map((w) => w.toLowerCase())) : null;
   texts.forEach((text, s) => {
     const pool = [];
     for (const fragment of fragments(text)) {
       const t = toPassage(fragment, lowerVocab, opts);
       if (t && !seen.has(t.toLowerCase())) {
+        if (avoid) {
+          const words = t.toLowerCase().match(/[a-z']+/g) ?? [];
+          if (words.some((w) => avoid.has(w))) continue;
+        }
         seen.add(t.toLowerCase());
         pool.push(t);
       }
@@ -129,9 +135,110 @@ export function cutPassages(texts, options = {}) {
       const j = Math.floor(rand() * (i + 1));
       [pool[i], pool[j]] = [pool[j], pool[i]];
     }
+    if (boost) {
+      pool.sort((a, b) => {
+        const score = (line) => {
+          let hits = 0;
+          for (const w of line.toLowerCase().match(/[a-z]+/g) ?? []) if (boost.has(w)) hits++;
+          return hits;
+        };
+        return score(b) - score(a);
+      });
+    }
     const kept = pool.slice(0, opts.perSource);
     counts.push({ candidates: pool.length, kept: kept.length });
     for (const t of kept) passages.push({ t, s });
   });
+  if (opts.tokens) attachTokens(passages, boost);
   return { passages, counts };
+}
+
+const TOKEN_SKIP = new Set(
+  `cannot without within wherein whereby whereof thereof thereon therein hitherto nevertheless
+  notwithstanding whatsoever whosoever themselves ourselves yourselves another others certain
+  different several various particular general ordinary common simple single double triple
+  first second third fourth fifth hundred thousand million almost already always sometimes
+  often seldom perhaps surely truly indeed really merely simply scarcely hardly barely
+  nearly wholly partly fully utterly entirely altogether somewhat rather enough quite
+  little small large great huge vast wide broad narrow short tall high deep near close
+  farther further beyond behind beside beneath below above across along around among
+  toward towards through throughout against between before after since until while
+  during although though because unless whether either neither every everyone someone
+  anyone noone nobody somebody anybody everything something anything nothing being
+  become became becoming seem seemed seems appear appeared appears look looked looks
+  looking seen saw seeing hear heard hearing feel felt feeling find found finding
+  give gave given giving take took taken taking tell told telling speak spoke spoken
+  called calling bring brought keep kept hold held leave left stand stood stood
+  turn turned turned move moved begin began begun start started stop stopped
+  bring brought carry carried follow followed remain remained stay stayed
+  shall should would could might must need dare ought used having doing going
+  coming making saying knowing thinking wanting trying getting putting letting
+  seeing hearing feeling seem mean meant means means meant believe believed
+  suppose supposed understand understood remember remembered forget forgot
+  answer answered asked question replied cried exclaimed whispered murmured
+  present past future moment instant minute hour morning evening afternoon
+  today tomorrow yesterday year years month months week weeks day days
+  place places part parts side sides kind kinds sort sorts form forms
+  manner matter case fact point order state condition nature reason cause
+  effect sense course power force means right left front back middle center
+  whole half rest piece number amount measure degree extent level scale
+  people person human creature being beings woman women man men child children
+  father mother brother sister friend friends fellow master servant lady lord
+  world earth life death mind soul spirit heart head hand hands eyes face voice
+  word words name names book books page pages line lines story tale chapter
+  shalt wilt doth hath thee thou thine hast wert proved aimed dirty saying
+  taking making coming going having knowing thinking feeling looking seeming
+  tried kept held left stood turned moved began started stopped brought carried
+  followed remained stayed wished hoped feared loved hated liked wanted needed
+  spoke heard felt found gave took told asked answered cried replied called
+  used able true false good evil best worst better worse full empty open shut
+  near distant strange standing difference hasty covered agreed lost fetched
+  support thanked nicknames organisms phenomena principle produced relating`.split(/\s+/),
+);
+
+function attachTokens(passages, boost = null) {
+  // Document frequency across all kept passages.
+  const df = new Map();
+  const wordsPer = passages.map((p) => {
+    const raw = p.t.toLowerCase().match(/[a-z']+/g) ?? [];
+    const seen = new Set();
+    const list = [];
+    for (const w of raw) {
+      const clean = w.replace(/^'+|'+$/g, "");
+      if (clean.length < 4 || STOP.has(clean) || clean.includes("'")) continue;
+      list.push(clean);
+      if (!seen.has(clean)) {
+        seen.add(clean);
+        df.set(clean, (df.get(clean) ?? 0) + 1);
+      }
+    }
+    return list;
+  });
+  const total = Math.max(1, passages.length);
+  const used = new Map();
+  passages.forEach((p, idx) => {
+    const candidates = [...new Set(wordsPer[idx])];
+    // Score by IDF, mild preference for vivid non-generic words & medium length (5-11 chars).
+    const scored = candidates.map((w) => {
+      const idf = Math.log((total + 1) / ((df.get(w) ?? 1) + 1));
+      const skipPenalty = TOKEN_SKIP.has(w) ? -2.2 : 0;
+      const repeatPenalty = (used.get(w) ?? 0) * -0.9;
+      const lenBonus = w.length >= 5 && w.length <= 10 ? 0.35 : 0;
+      const boostBonus = boost && boost.has(w) ? 1.25 : 0;
+      // Avoid raw -ly adverbs or -ing gerunds when stronger nouns exist
+      const suffixPenalty = /(?:ingly|ness|ment|tion|able|ible|less)$/.test(w) ? -0.35 : /ly$/.test(w) ? -0.8 : 0;
+      return { w, score: idf + skipPenalty + repeatPenalty + lenBonus + boostBonus + suffixPenalty };
+    });
+    scored.sort((a, b) => b.score - a.score);
+    let token = scored[0]?.w ?? "cipher";
+    // If primary token is already used once, combine with a distinct second word into a crisp 2-word sigil.
+    if ((used.get(token) ?? 0) > 0 && scored[1] && scored[1].w !== token) {
+      // Preserve passage word order for natural phrasing (e.g. "iron bridge", "glass tower").
+      const i0 = wordsPer[idx].indexOf(token);
+      const i1 = wordsPer[idx].indexOf(scored[1].w);
+      token = i0 < i1 ? `${token} ${scored[1].w}` : `${scored[1].w} ${token}`;
+    }
+    used.set(token, (used.get(token) ?? 0) + 1);
+    p.k = token;
+  });
 }

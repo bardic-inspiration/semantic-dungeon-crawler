@@ -66,5 +66,29 @@ export function openGame({ kit, base, extensions = [], scenario, surface }) {
       }
       return session;
     },
+    /** Generic runner for any core ruleset: inspect state, legal options, and submit intents. */
+    openMatch(seed) {
+      const match = new core.Match(registry, loaded, seed);
+      let pending = match.advance();
+      return {
+        match,
+        seed,
+        history: [],
+        decision: () => pending,
+        state: () => match.state,
+        /** Submits the legal option matching `intent` and all key/values in `params`. */
+        act(intent, params = {}) {
+          if (!pending) return false;
+          const idx = pending.options.findIndex(
+            (o) => o.intent === intent && Object.entries(params).every(([k, v]) => o.params[k] === v),
+          );
+          if (idx < 0) return false;
+          match.submit(idx);
+          this.history.push([intent, params]);
+          pending = match.advance();
+          return true;
+        },
+      };
+    },
   };
 }

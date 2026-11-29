@@ -1,0 +1,29 @@
+# One seeker exploring the shifting stone streets of The Library District in
+# search of The Index. Ends if Lucidity falls to 0 or upon ascending after
+# uncovering The Index.
+format: 2
+scenario: { id: expedition, title: The Library District }
+ruleset: { id: sdc-crawler, version: 0.1.0 }
+
+seats:
+  player: {}
+
+map: surface
+
+end:
+  - when: "game.lucidity <= 0"
+    outcome:
+      result: "'lost'"
+      steps: "game.steps"
+      words: "game.wordsSpoken"
+      clues: "game.cluesFound.size()"
+  - when: "game.indexConcluded"
+    outcome:
+      result: "'win'"
+      steps: "game.steps"
+      words: "game.wordsSpoken"
+      clues: "game.cluesFound.size()"
+      guardians: "game.guardiansCleared"
+      puzzles: "game.puzzlesSolved"
+
+limits: { maxDecisions: 5000 }
