@@ -1,0 +1,1185 @@
+# A base ruleset for first-person semantic dungeon crawlers played on an
+# embedding surface. A project extends this ruleset with its room layouts,
+# wing mappings, semantic similarity thresholds, and scenario end conditions.
+#
+# Every room, card, guardian, wayshrine, puzzle, mirror, brazier, bookshelf,
+# and clue carries a `cell` on the embedding surface (`engine/host.mjs`).
+# `distance(a, b)` measures semantic dissimilarity (0 identical, 1000 neutral,
+# 2000 opposite), so `1000 - distance(a, b)` is signed semantic similarity.
+format: 2
+ruleset: { id: sdc-crawler, version: 0.1.0, title: Semantic Dungeon Crawler }
+
+seats: [player]
+
+open:
+  - tables
+  - globals.+
+  - signals.+
+  - reactions.+
+  - procedures.+
+  - intents.+
+
+enums:
+  ftype:
+    - wayshrine
+    - guardian
+    - scales
+    - lectern
+    - gargoyle
+    - brazier
+    - mirror
+    - bookshelf
+    - relic
+    - index_gate
+  stance:
+    - none
+    - harmony
+    - antithesis
+    - polarity
+    - collector
+
+space:
+  grid: square
+  adjacency: 8
+  layers:
+    source: { type: int, default: 0 }
+    claimed: { type: bool, default: false, mutable: true }
+  blocksMove: "cell.claimed"
+
+tables:
+  roomCount: 12
+  handSize: 7
+  lucidityMax: 24
+  shiftThreshold: 7
+  highSim: 165
+  midSim: 55
+  antiSim: -105
+  paradoxSim: -165
+  tierMult: [100, 160, 230]
+
+globals:
+  roomIdx: { type: int, default: 0 }
+  px: { type: int, default: 3 }
+  py: { type: int, default: 5 }
+  facing: { type: int, default: 0, doc: "0=North, 1=East, 2=South, 3=West." }
+  lucidity: { type: int, default: 24 }
+  lucidityMax: { type: int, default: 24 }
+  steps: { type: int, default: 0 }
+  turns: { type: int, default: 0 }
+  shiftCount: { type: int, default: 0 }
+  shiftTension: { type: int, default: 0 }
+  indexRoomIdx: { type: int, default: 11 }
+  indexThesis: { type: cell, default: [0, 0] }
+  indexFound: { type: bool, default: false }
+  indexConcluded: { type: bool, default: false }
+  cluesFound: { type: list<cell>, default: [] }
+  lastWord: { type: cell, default: [0, 0] }
+  hasLastWord: { type: bool, default: false }
+  chain: { type: int, default: 0 }
+  paradoxTriggered: { type: bool, default: false }
+  # Structured readout of the latest turn for interface narration and animation.
+  lastAction: { type: string, default: "start" }
+  lastResult: { type: string, default: "enter" }
+  lastSim: { type: int, default: 0 }
+  lastPower: { type: int, default: 0 }
+  lastCard: { type: cell, default: [0, 0] }
+  lastTarget: { type: cell, default: [0, 0] }
+  lastExtra: { type: cell, default: [0, 0] }
+  lastRoomFrom: { type: int, default: 0 }
+  lastRoomTo: { type: int, default: 0 }
+  lastShifted: { type: bool, default: false }
+  # Run statistics and cartography trail.
+  guardiansCleared: { type: int, default: 0 }
+  puzzlesSolved: { type: int, default: 0 }
+  shrinesUsed: { type: int, default: 0 }
+  paradoxes: { type: int, default: 0 }
+  wordsSpoken: { type: int, default: 0 }
+  forgesDone: { type: int, default: 0 }
+  trail: { type: list<cell>, default: [] }
+  roomTrail: { type: list<int>, default: [0] }
+
+kinds:
+  room:
+    fields:
+      idx: int
+      anchor: cell
+      layout: int
+      phase: { type: int, default: 0 }
+      visited: { type: bool, default: false }
+      attuned: { type: int, default: 0 }
+      indexRoom: { type: bool, default: false }
+      sealed: { type: bool, default: false }
+      nExit: { type: int, default: -1 }
+      eExit: { type: int, default: -1 }
+      sExit: { type: int, default: -1 }
+      wExit: { type: int, default: -1 }
+      wing: { type: int, default: 0 }
+
+  card:
+    fields:
+      slot: int
+      passage: cell
+      tier: { type: int, default: 1 }
+      charges: { type: int, default: 1 }
+
+  feature:
+    fields:
+      roomIdx: int
+      gx: int
+      gy: int
+      ftype: ftype
+      anchor: cell
+      anchor2: { type: cell, default: [0, 0] }
+      hp: { type: int, default: 1 }
+      hpMax: { type: int, default: 1 }
+      stance: { type: stance, default: none }
+      state: { type: int, default: 0 }
+      rewardTier: { type: int, default: 2 }
+      visiblePhase: { type: int, default: -1 }
+      clueLinked: { type: bool, default: false }
+    derived:
+      solid:
+        type: bool
+        value: "self.ftype != 'relic' && !(self.ftype == 'guardian' && self.state >= 2)"
+
+signals:
+  word.spoken: { params: { card: cell, tier: int, sim: int } }
+  city.shifted: { params: { count: int } }
+
+procedures:
+  # Draws a random unclaimed passage (falling back to any passage if few remain).
+  pickPassage:
+    returns: { picked: cell }
+    do:
+      - roll: { as: firstRoll, d: space.width }
+      - let: { picked: "cell(firstRoll - 1, 0)", tries: 0 }
+      - while: "tries < 14 && !inBounds(picked)"
+        do:
+          - roll: { as: r, d: space.width }
+          - let: { picked: "cell(r - 1, 0)", tries: "tries + 1" }
+
+  # Draws a passage near `target` within ranked band [bandFrom, bandTo).
+  pickNear:
+    params: { target: cell, bandFrom: int, bandTo: int }
+    returns: { picked: cell }
+    do:
+      - let: { picked: "cell(0, 0)", pool: "cellsWithin(target, 2000).filter(c, c != target)" }
+      - if: "pool.size() == 0"
+        then:
+          - call: pickPassage
+            as: { picked: picked }
+        else:
+          - let: { ranked: "sortBy(pool, pool.map(c, distance(target, c)))" }
+          - let: { hi: "min(bandTo, ranked.size())" }
+          - let: { lo: "min(bandFrom, hi - 1)" }
+          - roll: { as: r, d: "max(1, hi - lo)" }
+          - let: { picked: "ranked[lo + r - 1]" }
+
+  # Draws a passage semantically opposite (farthest from) `target`.
+  pickFar:
+    params: { target: cell, bandSize: int }
+    returns: { picked: cell }
+    do:
+      - let: { picked: "cell(0, 0)", pool: "cellsWithin(target, 2000).filter(c, c != target)" }
+      - if: "pool.size() == 0"
+        then:
+          - call: pickPassage
+            as: { picked: picked }
+        else:
+          - let: { ranked: "sortBy(pool, pool.map(c, -distance(target, c)))" }
+          - let: { span: "min(bandSize, ranked.size())" }
+          - roll: { as: r, d: "max(1, span)" }
+          - let: { picked: "ranked[r - 1]" }
+
+  # Draws a passage near the semantic midpoint of `a` and `b`.
+  pickMidpoint:
+    params: { a: cell, b: cell }
+    returns: { picked: cell }
+    do:
+      - let: { picked: "cell(0, 0)", pool: "cellsWithin(a, 2000).filter(c, c != a && c != b)" }
+      - if: "pool.size() == 0"
+        then:
+          - call: pickPassage
+            as: { picked: picked }
+        else:
+          - let: { ranked: "sortBy(pool, pool.map(c, distance(c, a) + distance(c, b)))" }
+          - let: { span: "min(5, ranked.size())" }
+          - roll: { as: r, d: "max(1, span)" }
+          - let: { picked: "ranked[r - 1]" }
+
+  # Upgrades the weakest card slot in the 7-card hand with a Found/Illuminated card.
+  grantCard:
+    params: { passage: cell, tier: int }
+    do:
+      - let: { ranked: "sortBy(all.card, all.card.map(c, c.tier * 100 + c.charges * 10 + c.slot))" }
+      - let: { target: "ranked.first()" }
+      - set:
+          target.passage: passage
+          target.tier: "clamp(tier, 1, 3)"
+          target.charges: "clamp(tier, 1, 3)"
+          game.lastExtra: passage
+
+  # Spends one charge of a played card; when spent, immediately replenishes a fresh Tier 1 Cantrip.
+  spendCard:
+    params: { card: card }
+    do:
+      - if: "card.charges > 1"
+        then:
+          - set: { card.charges: "card.charges - 1" }
+        else:
+          # Replenish with a varied corpus word so the hand never runs out or falls into a rut.
+          - call: pickPassage
+            as: { fresh: picked }
+          - set:
+              card.passage: fresh
+              card.tier: 1
+              card.charges: 1
+
+  # Records a corpus clue pointing toward The Index (deduplicated).
+  addClue:
+    params: { clue: cell }
+    do:
+      - if: "!game.cluesFound.exists(c, c == clue)"
+        then:
+          - set: { game.cluesFound: "game.cluesFound + [clue]" }
+
+  # Shifts the Escher streets: cycles room masonry phases and rotates secondary street links.
+  triggerShift:
+    do:
+      - set:
+          game.shiftCount: "game.shiftCount + 1"
+          game.shiftTension: 0
+          game.lastShifted: true
+      - each: r
+        in: all.room
+        do:
+          - set: { r.phase: "(r.phase + 1) % 3" }
+          # Escher drift: side archways shift across districts while N/S keep the city connected.
+          - if: "!r.indexRoom && r.idx > 0 && (r.idx + game.shiftCount) % 2 == 0"
+            then:
+              - let: { nextE: "(r.eExit + 1) % tables.roomCount" }
+              - let: { safeE: "nextE == r.idx ? (nextE + 1) % tables.roomCount : nextE" }
+              - set:
+                  r.eExit: r.wExit
+                  r.wExit: safeE
+      # Ensure the player is never trapped inside a newly shifted Escher slab.
+      - let: { cur: "all.room.filter(r, r.idx == game.roomIdx).first()" }
+      - let: { curTile: "tables.layouts[cur.layout][game.py * 7 + game.px]" }
+      - if: "(curTile == 2 && cur.phase == 2) || (curTile == 3 && cur.phase == 0) || (curTile == 4 && cur.phase == 1)"
+        then:
+          - set: { game.px: 3, game.py: 3 }
+      - emit: city.shifted
+        with: { count: game.shiftCount }
+
+  # Moves the player into a room and checks for discovery of The Index.
+  enterRoom:
+    params: { targetIdx: int, sx: int, sy: int, sface: int }
+    do:
+      - let: { fromIdx: game.roomIdx }
+      - let: { dest: "all.room.filter(r, r.idx == targetIdx).first()" }
+      - set:
+          game.lastRoomFrom: fromIdx
+          game.lastRoomTo: targetIdx
+          game.roomIdx: targetIdx
+          game.px: sx
+          game.py: sy
+          game.facing: sface
+          dest.visited: true
+          game.roomTrail: "game.roomTrail + [targetIdx]"
+      - if: "dest.indexRoom && !game.indexFound"
+        then:
+          - set:
+              game.indexFound: true
+              dest.sealed: false
+              game.lastAction: "'index'"
+              game.lastResult: "'found'"
+              game.lastTarget: dest.anchor
+
+  # Evaluates Echo Chain and Paradox Surge whenever a word card is spoken.
+  evaluateEcho:
+    params: { card: card }
+    returns: { paradox: bool, echoBonus: int }
+    do:
+      - let: { paradox: false, echoBonus: 0 }
+      - if: "game.hasLastWord"
+        then:
+          - let: { echoSim: "1000 - distance(card.passage, game.lastWord)" }
+          - if: "echoSim >= tables.midSim"
+            then:
+              - set: { game.chain: "min(game.chain + 1, 5)" }
+              - let: { echoBonus: "game.chain * 15" }
+            else:
+              - if: "game.chain >= 2 && echoSim <= tables.antiSim"
+                then:
+                  # Paradox Surge: shattering a resonance streak with a stark opposite!
+                  - let: { paradox: true, echoBonus: 80 }
+                  - set:
+                      game.chain: 0
+                      game.paradoxes: "game.paradoxes + 1"
+                      game.lucidity: "min(game.lucidityMax, game.lucidity + 2)"
+                  # Recharge one spent Found/Illuminated card if possible.
+                  - let: { worn: "all.card.filter(c, c.tier >= 2 && c.charges < c.tier)" }
+                  - if: "worn.size() > 0"
+                    then:
+                      - let: { recharged: "worn.first()" }
+                      - set: { recharged.charges: "recharged.charges + 1" }
+                else:
+                  - set: { game.chain: 0 }
+      - set:
+          game.lastWord: card.passage
+          game.hasLastWord: true
+          game.paradoxTriggered: paradox
+          game.wordsSpoken: "game.wordsSpoken + 1"
+          game.trail: "game.trail + [card.passage]"
+
+  # Builds the deterministic labyrinthine city, rooms, Escher graph, features, clues, and starting 7-card hand.
+  setupWorld:
+    do:
+      - set:
+          game.lucidity: tables.lucidityMax
+          game.lucidityMax: tables.lucidityMax
+      # 1. Create rooms anchored to distinct corpus passages across all Wings.
+      - each: idx
+        in: "range(tables.roomCount)"
+        do:
+          - call: pickPassage
+            as: { anchor: picked }
+          - at: anchor
+            set: { claimed: true }
+          - roll: { as: layRoll, d: "tables.layouts.size()" }
+          - let: { lay: "idx == 0 ? 0 : (layRoll - 1)" }
+          - roll: { as: phRoll, d: 3 }
+          - let: { srcIdx: "cellAt(anchor).source" }
+          - let: { wingVal: "tables.wingSources[srcIdx]" }
+          - create:
+              kind: room
+              as: rm
+              fields:
+                idx: idx
+                anchor: anchor
+                layout: lay
+                phase: "idx == 0 ? 0 : (phRoll - 1)"
+                visited: "idx == 0"
+                wing: wingVal
+      # 2. Pick The Index: among deep rooms (6..roomCount-1), the room farthest semantically from Room 0.
+      - let: { startRoom: "all.room.filter(r, r.idx == 0).first()" }
+      - let: { deepRooms: "all.room.filter(r, r.idx >= 6)" }
+      - let: { indexRoom: "sortBy(deepRooms, deepRooms.map(r, -distance(startRoom.anchor, r.anchor))).first()" }
+      - set:
+          indexRoom.indexRoom: true
+          indexRoom.sealed: true
+          indexRoom.layout: 0
+          game.indexRoomIdx: indexRoom.idx
+          game.indexThesis: indexRoom.anchor
+      # 3. Connect the 12 rooms in a braided 3x4 medieval street lattice with wraparound Escher loops!
+      - each: r
+        in: all.room
+        do:
+          - let: { i: r.idx, n: tables.roomCount }
+          - set:
+              r.nExit: "(i + 1) % n"
+              r.sExit: "(i + n - 1) % n"
+              r.eExit: "(i + 3) % n"
+              r.wExit: "(i + n - 3) % n"
+      # 4. Populate Room 0 (The Threshold Alley) with immediate rich interactions!
+      - call: pickNear
+        with: { target: game.indexThesis, bandFrom: 4, bandTo: 24 }
+        as: { clue0: picked }
+      - at: clue0
+        set: { claimed: true }
+      - create:
+          kind: feature
+          as: f0shelf
+          fields: { roomIdx: 0, gx: 3, gy: 2, ftype: "'bookshelf'", anchor: clue0, clueLinked: true, rewardTier: 2 }
+      - create:
+          kind: feature
+          as: f0shrine
+          fields: { roomIdx: 0, gx: 2, gy: 4, ftype: "'wayshrine'", anchor: startRoom.anchor }
+      - call: pickPassage
+        as: { br0: picked }
+      - create:
+          kind: feature
+          as: f0brazier
+          fields: { roomIdx: 0, gx: 4, gy: 4, ftype: "'brazier'", anchor: br0 }
+      - call: pickNear
+        with: { target: game.indexThesis, bandFrom: 1, bandTo: 18 }
+        as: { rel0: picked }
+      - create:
+          kind: feature
+          as: f0relic
+          fields: { roomIdx: 0, gx: 1, gy: 1, ftype: "'relic'", anchor: rel0, rewardTier: 3, visiblePhase: 1 }
+      # 5. Populate every other room (1..11) with varied guardians, puzzles, wayshrines, mirrors, braziers, shelves, & Escher relics.
+      - each: r
+        in: "all.room.filter(x, x.idx > 0)"
+        do:
+          - if: r.indexRoom
+            then:
+              # The Index Rotunda: The Index Altar flanked by two Illuminated Relics!
+              - create:
+                  kind: feature
+                  as: idxAltar
+                  fields: { roomIdx: r.idx, gx: 3, gy: 2, ftype: "'index_gate'", anchor: game.indexThesis, rewardTier: 3 }
+              - call: pickNear
+                with: { target: game.indexThesis, bandFrom: 0, bandTo: 8 }
+                as: { idxRel1: picked }
+              - create:
+                  kind: feature
+                  as: idxR1
+                  fields: { roomIdx: r.idx, gx: 1, gy: 2, ftype: "'relic'", anchor: idxRel1, rewardTier: 3 }
+              - call: pickFar
+                with: { target: game.indexThesis, bandSize: 10 }
+                as: { idxRel2: picked }
+              - create:
+                  kind: feature
+                  as: idxR2
+                  fields: { roomIdx: r.idx, gx: 5, gy: 2, ftype: "'relic'", anchor: idxRel2, rewardTier: 3 }
+            else:
+              # Primary center-avenue encounter: alternates Word-Guardians (4 stances!) & Semantic Puzzles.
+              - let: { m: "r.idx % 5" }
+              - if: "m == 1 || m == 2 || m == 4"
+                then:
+                  # Word-Guardian with varied stances so no single tactic ever creates a rut!
+                  - call: pickNear
+                    with: { target: r.anchor, bandFrom: 0, bandTo: 14 }
+                    as: { gAnchor: picked }
+                  - at: gAnchor
+                    set: { claimed: true }
+                  - let: { gStance: "r.idx % 4 == 1 ? 'antithesis' : r.idx % 4 == 2 ? 'harmony' : r.idx % 4 == 3 ? 'polarity' : 'collector'" }
+                  - let: { gHp: "r.idx >= 7 ? 10 : 7" }
+                  - create:
+                      kind: feature
+                      as: guard
+                      fields:
+                        roomIdx: r.idx
+                        gx: 3
+                        gy: 2
+                        ftype: "'guardian'"
+                        anchor: gAnchor
+                        hp: gHp
+                        hpMax: gHp
+                        stance: gStance
+                        rewardTier: "r.idx >= 7 ? 3 : 2"
+                        clueLinked: "r.idx % 2 == 1"
+                else:
+                  # Missing Verse Dual-Lectern OR Whispering Gargoyle on the main avenue!
+                  - call: pickNear
+                    with: { target: r.anchor, bandFrom: 0, bandTo: 12 }
+                    as: { pA: picked }
+                  - call: pickNear
+                    with: { target: game.indexThesis, bandFrom: 6, bandTo: 30 }
+                    as: { pB: picked }
+                  - if: "m == 3"
+                    then:
+                      - create:
+                          kind: feature
+                          as: lect
+                          fields: { roomIdx: r.idx, gx: 3, gy: 2, ftype: "'lectern'", anchor: pA, anchor2: pB, rewardTier: 3, clueLinked: true }
+                    else:
+                      - create:
+                          kind: feature
+                          as: garg
+                          fields: { roomIdx: r.idx, gx: 3, gy: 2, ftype: "'gargoyle'", anchor: pA, anchor2: pB, rewardTier: 2, clueLinked: true }
+              # Flanking fixture 1 (left bay): Wayshrine in most rooms, or Twin Scales puzzle!
+              - if: "r.idx % 3 != 0"
+                then:
+                  - create:
+                      kind: feature
+                      as: ws
+                      fields: { roomIdx: r.idx, gx: 2, gy: 4, ftype: "'wayshrine'", anchor: r.anchor }
+                else:
+                  - call: pickNear
+                    with: { target: r.anchor, bandFrom: 2, bandTo: 16 }
+                    as: { scA: picked }
+                  - create:
+                      kind: feature
+                      as: sc
+                      fields:
+                        roomIdx: r.idx
+                        gx: 2
+                        gy: 4
+                        ftype: "'scales'"
+                        anchor: scA
+                        stance: "r.idx % 2 == 0 ? 'antithesis' : 'harmony'"
+                        rewardTier: 3
+                        clueLinked: true
+              # Flanking fixture 2 (right bay): rotates Mirror, Brazier, Bookshelf (Clue!), and Gargoyle!
+              - let: { rightKind: "r.idx % 4" }
+              - if: "rightKind == 1"
+                then:
+                  - call: pickNear
+                    with: { target: game.indexThesis, bandFrom: 2, bandTo: 22 }
+                    as: { shClue: picked }
+                  - at: shClue
+                    set: { claimed: true }
+                  - create:
+                      kind: feature
+                      as: sh
+                      fields: { roomIdx: r.idx, gx: 4, gy: 4, ftype: "'bookshelf'", anchor: shClue, clueLinked: true, rewardTier: 2 }
+                else:
+                  - if: "rightKind == 2"
+                    then:
+                      - call: pickNear
+                        with: { target: r.anchor, bandFrom: 3, bandTo: 20 }
+                        as: { mirA: picked }
+                      - create:
+                          kind: feature
+                          as: mir
+                          fields: { roomIdx: r.idx, gx: 4, gy: 4, ftype: "'mirror'", anchor: mirA }
+                    else:
+                      - if: "rightKind == 3"
+                        then:
+                          - call: pickPassage
+                            as: { brzA: picked }
+                          - create:
+                              kind: feature
+                              as: brz
+                              fields: { roomIdx: r.idx, gx: 4, gy: 4, ftype: "'brazier'", anchor: brzA }
+                        else:
+                          - call: pickNear
+                            with: { target: game.indexThesis, bandFrom: 3, bandTo: 26 }
+                            as: { g2A: picked }
+                          - create:
+                              kind: feature
+                              as: garg2
+                              fields: { roomIdx: r.idx, gx: 4, gy: 4, ftype: "'gargoyle'", anchor: g2A, rewardTier: 2, clueLinked: true }
+              # Hidden Escher Alcove Relic (materializes only in a specific Escher Shift phase!)
+              - if: "r.idx % 2 == 0"
+                then:
+                  - call: pickNear
+                    with: { target: game.indexThesis, bandFrom: 1, bandTo: 35 }
+                    as: { hidRel: picked }
+                  - create:
+                      kind: feature
+                      as: hr
+                      fields:
+                        roomIdx: r.idx
+                        gx: 5
+                        gy: 1
+                        ftype: "'relic'"
+                        anchor: hidRel
+                        rewardTier: "r.idx >= 6 ? 3 : 2"
+                        visiblePhase: "(r.idx + 1) % 3"
+      # 6. Deal starting hand of 7 cards: 5 diverse Tier-1 Cantrips + 2 potent Tier-2 Found Cards!
+      - each: s
+        in: "range(tables.handSize)"
+        do:
+          - call: pickPassage
+            as: { cardP: picked }
+          - let: { startTier: "s >= 5 ? 2 : 1" }
+          - create:
+              kind: card
+              as: c
+              fields:
+                slot: s
+                passage: cardP
+                tier: startTier
+                charges: startTier
+      - set:
+          game.lastTarget: startRoom.anchor
+          game.lastAction: "'start'"
+          game.lastResult: "'enter'"
+
+  # ── Semantic Interaction Handlers ────────────────────────────────────────
+
+  useWayshrine:
+    params: { card: card, feat: feature, curRoom: room }
+    do:
+      - let: { curSim: "1000 - distance(card.passage, curRoom.anchor)" }
+      - let: { idxSim: "1000 - distance(card.passage, game.indexThesis)" }
+      - let: { canUnlockIndex: "game.indexFound || game.cluesFound.size() >= 2 || (card.tier >= 2 && idxSim >= tables.highSim) || idxSim >= tables.highSim + 80" }
+      - let: { candidates: "all.room.filter(r, r.idx != curRoom.idx && (!r.sealed || canUnlockIndex))" }
+      - if: "curSim <= tables.antiSim && !game.indexFound"
+        then:
+          # Inversion Leap: speaking an opposite to the current room flings you to the farthest district!
+          - let: { dest: "sortBy(candidates, candidates.map(r, -distance(curRoom.anchor, r.anchor))).first()" }
+          - set:
+              game.shrinesUsed: "game.shrinesUsed + 1"
+              game.lastAction: "'wayshrine'"
+              game.lastResult: "'inversion'"
+              game.lastSim: curSim
+              game.lastPower: card.tier
+              game.lastTarget: dest.anchor
+          - call: enterRoom
+            with: { targetIdx: dest.idx, sx: 3, sy: 4, sface: 0 }
+        else:
+          # Semantic Crossing: bends the Escher city to the room closest in meaning to your spoken word!
+          - let: { dest: "sortBy(candidates, candidates.map(r, distance(card.passage, r.anchor))).first()" }
+          - let: { destSim: "1000 - distance(card.passage, dest.anchor)" }
+          - set:
+              game.shrinesUsed: "game.shrinesUsed + 1"
+              game.lastAction: "'wayshrine'"
+              game.lastResult: "dest.indexRoom ? 'index_warp' : 'warp'"
+              game.lastSim: destSim
+              game.lastPower: card.tier
+              game.lastTarget: dest.anchor
+          - call: enterRoom
+            with: { targetIdx: dest.idx, sx: 3, sy: 4, sface: 0 }
+
+  engageGuardian:
+    params: { card: card, feat: feature, paradox: bool, echoBonus: int }
+    do:
+      - let: { sim: "1000 - distance(card.passage, feat.anchor)" }
+      - let: { mult: "tables.tierMult[card.tier - 1] + echoBonus" }
+      - let: { effStance: "feat.stance == 'polarity' ? (feat.state == 0 ? 'harmony' : 'antithesis') : feat.stance" }
+      - let: { dmg: 0, retal: 2, outcome: "'glancing'" }
+      - if: "effStance == 'antithesis'"
+        then:
+          - if: "sim <= tables.antiSim"
+            then:
+              - let: { dmg: "max(3, (120 - sim) * mult / 5500 + card.tier + 1)", retal: 1, outcome: "'shatter'" }
+            else:
+              - if: "sim >= tables.highSim"
+                then:
+                  - let: { dmg: -1, retal: 3, outcome: "'fed'" }
+                else:
+                  - let: { dmg: "max(1, card.tier)", retal: 2, outcome: "'glancing'" }
+      - if: "effStance == 'harmony'"
+        then:
+          - if: "sim >= tables.highSim"
+            then:
+              - let: { dmg: "max(3, (sim + 120) * mult / 5500 + card.tier + 1)", retal: 1, outcome: "'soothe'" }
+            else:
+              - if: "sim <= tables.antiSim"
+                then:
+                  - let: { dmg: 1, retal: 3, outcome: "'enraged'" }
+                else:
+                  - let: { dmg: "max(1, card.tier)", retal: 2, outcome: "'glancing'" }
+      - if: "effStance == 'collector'"
+        then:
+          - let: { sameWing: "tables.wingSources[cellAt(card.passage).source] == tables.wingSources[cellAt(feat.anchor).source]" }
+          - if: "sameWing || game.chain >= 1 || card.tier >= 2"
+            then:
+              - let: { dmg: "max(3, (abs(sim) + 180) * mult / 5500 + card.tier + 1)", retal: 1, outcome: "'crack'" }
+            else:
+              - let: { dmg: 1, retal: 2, outcome: "'absorbed'" }
+      - if: paradox
+        then:
+          - let: { dmg: "max(4, dmg + 4)", retal: 0, outcome: "'paradox_strike'" }
+      - set:
+          feat.hp: "clamp(feat.hp - dmg, 0, feat.hpMax)"
+          game.lastAction: "'guardian'"
+          game.lastSim: sim
+          game.lastPower: dmg
+          game.lastTarget: feat.anchor
+      - if: "feat.hp <= 0"
+        then:
+          # Guardian defeated or befriended!
+          - let: { befriended: "effStance == 'harmony' && outcome == 'soothe'" }
+          - set:
+              feat.state: "befriended ? 3 : 2"
+              game.guardiansCleared: "game.guardiansCleared + 1"
+              game.lastResult: "befriended ? 'befriend' : 'vanquish'"
+              game.lucidity: "min(game.lucidityMax, game.lucidity + (befriended ? 3 : 1))"
+          - call: pickNear
+            with: { target: feat.anchor, bandFrom: 0, bandTo: 10 }
+            as: { loot: picked }
+          - call: grantCard
+            with: { passage: loot, tier: feat.rewardTier }
+          - if: feat.clueLinked
+            then:
+              - call: pickNear
+                with: { target: game.indexThesis, bandFrom: 2, bandTo: 24 }
+                as: { gClue: picked }
+              - call: addClue
+                with: { clue: gClue }
+        else:
+          # Guardian survives: flips polarity if Chimera, and strikes back!
+          - if: "feat.stance == 'polarity'"
+            then:
+              - set: { feat.state: "feat.state == 0 ? 1 : 0" }
+          - set:
+              game.lucidity: "max(0, game.lucidity - retal)"
+              game.shiftTension: "game.shiftTension + 1"
+              game.lastResult: outcome
+
+  attemptScales:
+    params: { card: card, feat: feature }
+    do:
+      - let: { sim: "1000 - distance(card.passage, feat.anchor)" }
+      - let: { ease: "(card.tier - 1) * 45 + game.chain * 12" }
+      - let: { pass: "feat.stance == 'antithesis' ? (sim <= tables.antiSim + ease) : (sim >= tables.midSim - ease)" }
+      - set:
+          game.lastAction: "'scales'"
+          game.lastSim: sim
+          game.lastTarget: feat.anchor
+      - if: pass
+        then:
+          - set:
+              feat.state: 2
+              game.puzzlesSolved: "game.puzzlesSolved + 1"
+              game.lucidity: "min(game.lucidityMax, game.lucidity + 3)"
+              game.lastResult: "'solved'"
+              game.lastPower: feat.rewardTier
+          - call: pickNear
+            with: { target: game.indexThesis, bandFrom: 1, bandTo: 16 }
+            as: { rew: picked }
+          - call: grantCard
+            with: { passage: rew, tier: feat.rewardTier }
+          - call: pickNear
+            with: { target: game.indexThesis, bandFrom: 2, bandTo: 20 }
+            as: { scClue: picked }
+          - call: addClue
+            with: { clue: scClue }
+        else:
+          - set:
+              game.lastResult: "'tilted'"
+              game.lastPower: 0
+              game.shiftTension: "game.shiftTension + 2"
+
+  attemptLectern:
+    params: { card: card, feat: feature }
+    do:
+      - let: { sim1: "1000 - distance(card.passage, feat.anchor)" }
+      - let: { sim2: "1000 - distance(card.passage, feat.anchor2)" }
+      - let: { combined: "sim1 + sim2" }
+      - let: { ease: "(card.tier - 1) * 65 + game.chain * 15" }
+      - set:
+          game.lastAction: "'lectern'"
+          game.lastSim: "floorDiv(combined, 2)"
+          game.lastTarget: feat.anchor
+      - if: "combined >= tables.midSim * 2 - ease && sim1 >= -40 && sim2 >= -40"
+        then:
+          - set:
+              feat.state: 2
+              game.puzzlesSolved: "game.puzzlesSolved + 1"
+              game.lucidity: "min(game.lucidityMax, game.lucidity + 4)"
+              game.lastResult: "'synthesized'"
+              game.lastPower: 3
+          - call: pickMidpoint
+            with: { a: feat.anchor, b: feat.anchor2 }
+            as: { synth: picked }
+          - call: grantCard
+            with: { passage: synth, tier: 3 }
+          - call: addClue
+            with: { clue: feat.anchor2 }
+        else:
+          - if: "max(sim1, sim2) >= tables.highSim - 30"
+            then:
+              # Partial synthesis: matches one verse! Offers a bridging Found card toward the other verse!
+              - set:
+                  feat.state: 1
+                  game.lastResult: "'half_bridge'"
+                  game.lastPower: 2
+              - call: pickMidpoint
+                with: { a: feat.anchor, b: feat.anchor2 }
+                as: { bridge: picked }
+              - call: grantCard
+                with: { passage: bridge, tier: 2 }
+            else:
+              - set:
+                  game.lastResult: "'unaligned'"
+                  game.lastPower: 0
+
+  speakGargoyle:
+    params: { card: card, feat: feature }
+    do:
+      - let: { sim: "1000 - distance(card.passage, feat.anchor)" }
+      - set:
+          game.lastAction: "'gargoyle'"
+          game.lastSim: sim
+          game.lastTarget: feat.anchor
+      - if: "sim >= tables.midSim - (card.tier - 1) * 35"
+        then:
+          # Pleased gargoyle grants Found Card + Index Clue!
+          - set:
+              feat.state: 2
+              game.puzzlesSolved: "game.puzzlesSolved + 1"
+              game.lastResult: "'blessed'"
+              game.lastPower: feat.rewardTier
+          - call: pickNear
+            with: { target: game.indexThesis, bandFrom: 1, bandTo: 22 }
+            as: { gClue: picked }
+          - call: addClue
+            with: { clue: gClue }
+          - call: pickNear
+            with: { target: card.passage, bandFrom: 0, bandTo: 10 }
+            as: { gCard: picked }
+          - call: grantCard
+            with: { passage: gCard, tier: feat.rewardTier }
+        else:
+          - if: "sim <= tables.antiSim"
+            then:
+              # Mocked gargoyle laughs and deliberately rotates the Escher city!
+              - set:
+                  feat.state: 1
+                  game.lucidity: "min(game.lucidityMax, game.lucidity + 2)"
+                  game.lastResult: "'laugh_shift'"
+                  game.lastPower: 2
+              - call: triggerShift
+            else:
+              # Cryptic trade: hands you a Tier 2 card drifting closer to The Index!
+              - set:
+                  game.lastResult: "'barter'"
+                  game.lastPower: 2
+              - call: pickNear
+                with: { target: game.indexThesis, bandFrom: 8, bandTo: 45 }
+                as: { trade: picked }
+              - call: grantCard
+                with: { passage: trade, tier: 2 }
+
+  useBrazier:
+    params: { card: card, feat: feature }
+    do:
+      # Vector-midpoint forging: blends your card with the Brazier's occult flame!
+      - let: { sim: "1000 - distance(card.passage, feat.anchor)" }
+      - call: pickMidpoint
+        with: { a: card.passage, b: feat.anchor }
+        as: { forged: picked }
+      - let: { newTier: "card.tier >= 2 && sim >= tables.midSim ? 3 : (sim >= tables.midSim || card.tier >= 2 ? 2 : 1)" }
+      - let: { heal: "sim >= tables.midSim ? 3 : 2" }
+      - set:
+          game.lucidity: "min(game.lucidityMax, game.lucidity + heal)"
+          game.shiftTension: 0
+          game.forgesDone: "game.forgesDone + 1"
+          game.lastAction: "'brazier'"
+          game.lastResult: "newTier >= 3 ? 'forge_illum' : newTier == 2 ? 'forge_found' : 'warm'"
+          game.lastSim: sim
+          game.lastPower: newTier
+          game.lastTarget: feat.anchor
+          game.lastExtra: forged
+      - call: grantCard
+        with: { passage: forged, tier: newTier }
+
+  useMirror:
+    params: { card: card, feat: feature }
+    do:
+      # Semantic reflection: resonant words elevate (+1 tier); discordant words invert into a sharp Antithesis weapon!
+      - let: { sim: "1000 - distance(card.passage, feat.anchor)" }
+      - set:
+          game.lastAction: "'mirror'"
+          game.lastSim: sim
+          game.lastTarget: feat.anchor
+      - if: "sim >= tables.midSim"
+        then:
+          - call: pickNear
+            with: { target: card.passage, bandFrom: 0, bandTo: 8 }
+            as: { twin: picked }
+          - let: { upTier: "min(3, card.tier + 1)" }
+          - set: { game.lastResult: "'elevate'", game.lastPower: upTier }
+          - call: grantCard
+            with: { passage: twin, tier: upTier }
+        else:
+          - call: pickFar
+            with: { target: card.passage, bandSize: 10 }
+            as: { inv: picked }
+          - set: { game.lastResult: "'invert'", game.lastPower: 2 }
+          - call: grantCard
+            with: { passage: inv, tier: 2 }
+
+  queryBookshelf:
+    params: { card: card, feat: feature }
+    do:
+      - let: { sim: "1000 - distance(card.passage, feat.anchor)" }
+      - set:
+          game.lastAction: "'bookshelf'"
+          game.lastSim: sim
+          game.lastTarget: feat.anchor
+      - if: feat.clueLinked
+        then:
+          - call: addClue
+            with: { clue: feat.anchor }
+      - if: "feat.state == 0 && sim <= tables.antiSim"
+        then:
+          # Violent dissonance shakes an Illuminated Relic off the high stacks (costs 2 Lucidity + triggers Shift!)
+          - call: pickNear
+            with: { target: game.indexThesis, bandFrom: 0, bandTo: 18 }
+            as: { topBook: picked }
+          - set:
+              feat.state: 2
+              game.lucidity: "max(1, game.lucidity - 2)"
+              game.lastResult: "'shake_stacks'"
+              game.lastPower: 3
+          - call: grantCard
+            with: { passage: topBook, tier: 3 }
+          - call: triggerShift
+        else:
+          # Queries the library at the semantic midpoint of your spoken word and this shelf!
+          - call: pickMidpoint
+            with: { a: card.passage, b: feat.anchor }
+            as: { pulled: picked }
+          - let: { gotTier: "feat.state == 0 ? 2 : 1" }
+          - set:
+              feat.state: 2
+              game.lastResult: "gotTier == 2 ? 'pull_found' : 'browse'"
+              game.lastPower: gotTier
+          - call: grantCard
+            with: { passage: pulled, tier: gotTier }
+
+  speakToStreet:
+    params: { card: card, curRoom: room }
+    do:
+      - let: { sim: "1000 - distance(card.passage, curRoom.anchor)" }
+      - set:
+          game.lastAction: "'street'"
+          game.lastSim: sim
+          game.lastTarget: curRoom.anchor
+      # If standing in front of a sealed Index archway, a resonant word unseals The Index directly!
+      - let: { dx: "game.facing == 1 ? 1 : game.facing == 3 ? -1 : 0" }
+      - let: { dy: "game.facing == 2 ? 1 : game.facing == 0 ? -1 : 0" }
+      - let: { tx: "game.px + dx", ty: "game.py + dy" }
+      - let: { tile: "tx >= 0 && tx < 7 && ty >= 0 && ty < 7 ? tables.layouts[curRoom.layout][ty * 7 + tx] : 0" }
+      - let: { archDest: "tile == 5 ? curRoom.nExit : tile == 6 ? curRoom.eExit : tile == 7 ? curRoom.sExit : tile == 8 ? curRoom.wExit : -1" }
+      - let: { idxSim: "1000 - distance(card.passage, game.indexThesis)" }
+      - if: "archDest == game.indexRoomIdx && idxSim >= tables.midSim - (card.tier - 1) * 40"
+        then:
+          - let: { idxRoom: "all.room.filter(r, r.idx == game.indexRoomIdx).first()" }
+          - set:
+              idxRoom.sealed: false
+              game.lastAction: "'index'"
+              game.lastResult: "'unsealed'"
+              game.lastSim: idxSim
+              game.lastPower: card.tier
+        else:
+          - if: "sim >= tables.highSim"
+            then:
+              # Resonant attunement: heals Lucidity and reveals an ambient corpus clue on first attunement!
+              - set:
+                  curRoom.attuned: "curRoom.attuned + 1"
+                  game.lucidity: "min(game.lucidityMax, game.lucidity + 2)"
+                  game.lastResult: "'attune'"
+                  game.lastPower: 2
+              - if: "curRoom.attuned == 1"
+                then:
+                  - call: pickNear
+                    with: { target: game.indexThesis, bandFrom: 4, bandTo: 30 }
+                    as: { ambClue: picked }
+                  - call: addClue
+                    with: { clue: ambClue }
+                  - set: { game.lastExtra: ambClue }
+            else:
+              - if: "sim <= tables.antiSim"
+                then:
+                  # Fracture the masonry: intentionally trigger an Escher Shift!
+                  - set: { game.lastResult: "'fracture'", game.lastPower: 1 }
+                  - call: triggerShift
+                else:
+                  # Ambient Street Whisper: draws a corpus midpoint whisper!
+                  - call: pickMidpoint
+                    with: { a: card.passage, b: curRoom.anchor }
+                    as: { whisp: picked }
+                  - set: { game.lastResult: "'whisper'", game.lastExtra: whisp, game.lastPower: 1 }
+
+intents:
+  turn:
+    doc: Turn 90 degrees left (-1) or right (1).
+    params:
+      delta: { type: int, in: "[-1, 1]" }
+    effects:
+      - set:
+          game.facing: "(game.facing + delta + 4) % 4"
+          game.turns: "game.turns + 1"
+          game.lastAction: "'turn'"
+          game.lastResult: "delta > 0 ? 'right' : 'left'"
+          game.lastShifted: false
+
+  step:
+    doc: Move forward (0), backward (1), strafe left (2), or strafe right (3).
+    params:
+      dir: { type: int, in: "[0, 1, 2, 3]" }
+    effects:
+      - set: { game.lastShifted: false }
+      - let: { cur: "all.room.filter(r, r.idx == game.roomIdx).first()" }
+      - let: { moveDir: "dir == 0 ? game.facing : dir == 1 ? (game.facing + 2) % 4 : dir == 2 ? (game.facing + 3) % 4 : (game.facing + 1) % 4" }
+      - let: { dx: "moveDir == 1 ? 1 : moveDir == 3 ? -1 : 0" }
+      - let: { dy: "moveDir == 2 ? 1 : moveDir == 0 ? -1 : 0" }
+      - let: { nx: "game.px + dx", ny: "game.py + dy" }
+      - if: "nx < 0 || nx >= 7 || ny < 0 || ny >= 7"
+        then:
+          - set: { game.lastAction: "'step'", game.lastResult: "'wall'" }
+        else:
+          - let: { tile: "tables.layouts[cur.layout][ny * 7 + nx]" }
+          - let: { archDest: "tile == 5 ? cur.nExit : tile == 6 ? cur.eExit : tile == 7 ? cur.sExit : tile == 8 ? cur.wExit : -1" }
+          - if: "archDest >= 0"
+            then:
+              - let: { destRoom: "all.room.filter(r, r.idx == archDest).first()" }
+              - if: "destRoom.sealed && game.cluesFound.size() < 3"
+                then:
+                  - set:
+                      game.lastAction: "'index'"
+                      game.lastResult: "'sealed'"
+                      game.lastTarget: game.indexThesis
+                else:
+                  - let: { sx: "tile == 5 ? 3 : tile == 7 ? 3 : tile == 6 ? 1 : 5" }
+                  - let: { sy: "tile == 5 ? 5 : tile == 7 ? 1 : 3" }
+                  - set:
+                      game.steps: "game.steps + 1"
+                      game.shiftTension: "game.shiftTension + 2"
+                      game.lastAction: "'step'"
+                      game.lastResult: "'cross'"
+                  - call: enterRoom
+                    with: { targetIdx: archDest, sx: sx, sy: sy, sface: game.facing }
+                  - if: "game.shiftTension >= tables.shiftThreshold && !destRoom.indexRoom"
+                    then:
+                      - call: triggerShift
+            else:
+              - let: { openTile: "tile == 1 || (tile == 2 && cur.phase != 2) || (tile == 3 && cur.phase != 0) || (tile == 4 && cur.phase != 1)" }
+              - let: { blockers: "all.feature.filter(f, f.roomIdx == game.roomIdx && f.gx == nx && f.gy == ny && (f.visiblePhase == -1 || f.visiblePhase == cur.phase) && f.solid)" }
+              - if: "openTile && blockers.size() == 0"
+                then:
+                  - set:
+                      game.px: nx
+                      game.py: ny
+                      game.steps: "game.steps + 1"
+                      game.shiftTension: "game.shiftTension + 1"
+                      game.lastAction: "'step'"
+                      game.lastResult: "'walk'"
+                  # Auto-collect any uncollected Relic card lying on this flagstone!
+                  - let: { relics: "all.feature.filter(f, f.roomIdx == game.roomIdx && f.gx == nx && f.gy == ny && f.ftype == 'relic' && f.state == 0 && (f.visiblePhase == -1 || f.visiblePhase == cur.phase))" }
+                  - if: "relics.size() > 0"
+                    then:
+                      - let: { rel: "relics.first()" }
+                      - set:
+                          rel.state: 2
+                          game.lastAction: "'relic'"
+                          game.lastResult: "'pickup'"
+                          game.lastPower: rel.rewardTier
+                          game.lastTarget: rel.anchor
+                      - call: grantCard
+                        with: { passage: rel.anchor, tier: rel.rewardTier }
+                  - if: "game.shiftTension >= tables.shiftThreshold && !cur.indexRoom"
+                    then:
+                      - call: triggerShift
+                else:
+                  - set:
+                      game.lastAction: "'step'"
+                      game.lastResult: "blockers.size() > 0 ? 'blocked' : 'wall'"
+
+  examine:
+    doc: Inspect what stands directly ahead, collecting free clues or dropped relics.
+    effects:
+      - set: { game.lastShifted: false }
+      - let: { cur: "all.room.filter(r, r.idx == game.roomIdx).first()" }
+      - let: { dx: "game.facing == 1 ? 1 : game.facing == 3 ? -1 : 0" }
+      - let: { dy: "game.facing == 2 ? 1 : game.facing == 0 ? -1 : 0" }
+      - let: { tx: "game.px + dx", ty: "game.py + dy" }
+      - let: { hits: "all.feature.filter(f, f.roomIdx == game.roomIdx && f.gx == tx && f.gy == ty && (f.visiblePhase == -1 || f.visiblePhase == cur.phase))" }
+      - if: "hits.size() > 0"
+        then:
+          - let: { f: "hits.first()" }
+          - if: "f.ftype == 'relic' && f.state == 0"
+            then:
+              - set:
+                  f.state: 2
+                  game.lastAction: "'relic'"
+                  game.lastResult: "'pickup'"
+                  game.lastPower: f.rewardTier
+                  game.lastTarget: f.anchor
+              - call: grantCard
+                with: { passage: f.anchor, tier: f.rewardTier }
+            else:
+              - if: "f.ftype == 'bookshelf' && f.clueLinked"
+                then:
+                  - call: addClue
+                    with: { clue: f.anchor }
+                  - set:
+                      game.lastAction: "'examine'"
+                      game.lastResult: "'clue'"
+                      game.lastTarget: f.anchor
+                else:
+                  - set:
+                      game.lastAction: "'examine'"
+                      game.lastResult: "'inspect'"
+                      game.lastTarget: f.anchor
+        else:
+          - set:
+              game.lastAction: "'examine'"
+              game.lastResult: "'street'"
+              game.lastTarget: cur.anchor
+
+  speak:
+    doc: Invoke the magical word card in `slot` (0..6) toward whatever stands ahead, or onto the street itself.
+    params:
+      slot: { type: int, in: "range(tables.handSize)" }
+    effects:
+      - set: { game.lastShifted: false }
+      - let: { card: "all.card.filter(c, c.slot == slot).first()" }
+      - let: { cur: "all.room.filter(r, r.idx == game.roomIdx).first()" }
+      - let: { playedPassage: card.passage, playedTier: card.tier }
+      - set: { game.lastCard: playedPassage }
+      - call: evaluateEcho
+        with: { card: card }
+        as: { paradox: paradox, echoBonus: echoBonus }
+      - let: { dx: "game.facing == 1 ? 1 : game.facing == 3 ? -1 : 0" }
+      - let: { dy: "game.facing == 2 ? 1 : game.facing == 0 ? -1 : 0" }
+      - let: { tx: "game.px + dx", ty: "game.py + dy" }
+      - let: { hits: "all.feature.filter(f, f.roomIdx == game.roomIdx && f.gx == tx && f.gy == ty && (f.visiblePhase == -1 || f.visiblePhase == cur.phase))" }
+      - if: "hits.size() > 0"
+        then:
+          - let: { f: "hits.first()" }
+          - if: "f.ftype == 'wayshrine'"
+            then:
+              - call: useWayshrine
+                with: { card: card, feat: f, curRoom: cur }
+            else:
+              - if: "f.ftype == 'guardian' && f.state < 2"
+                then:
+                  - call: engageGuardian
+                    with: { card: card, feat: f, paradox: paradox, echoBonus: echoBonus }
+                else:
+                  - if: "f.ftype == 'scales' && f.state < 2"
+                    then:
+                      - call: attemptScales
+                        with: { card: card, feat: f }
+                    else:
+                      - if: "f.ftype == 'lectern' && f.state < 2"
+                        then:
+                          - call: attemptLectern
+                            with: { card: card, feat: f }
+                        else:
+                          - if: "f.ftype == 'gargoyle' && f.state < 2"
+                            then:
+                              - call: speakGargoyle
+                                with: { card: card, feat: f }
+                            else:
+                              - if: "f.ftype == 'brazier'"
+                                then:
+                                  - call: useBrazier
+                                    with: { card: card, feat: f }
+                                else:
+                                  - if: "f.ftype == 'mirror'"
+                                    then:
+                                      - call: useMirror
+                                        with: { card: card, feat: f }
+                                    else:
+                                      - if: "f.ftype == 'bookshelf'"
+                                        then:
+                                          - call: queryBookshelf
+                                            with: { card: card, feat: f }
+                                        else:
+                                          - if: "f.ftype == 'index_gate'"
+                                            then:
+                                              - set:
+                                                  game.indexFound: true
+                                                  game.lastAction: "'index'"
+                                                  game.lastResult: "'commune'"
+                                                  game.lastSim: "1000 - distance(playedPassage, game.indexThesis)"
+                                                  game.lastTarget: game.indexThesis
+                                            else:
+                                              - call: speakToStreet
+                                                with: { card: card, curRoom: cur }
+        else:
+          - call: speakToStreet
+            with: { card: card, curRoom: cur }
+      - if: "paradox && !game.lastShifted"
+        then:
+          - call: triggerShift
+      - call: spendCard
+        with: { card: card }
+      - emit: word.spoken
+        with: { card: playedPassage, tier: playedTier, sim: game.lastSim }
+
+  conclude:
+    doc: Complete the expedition after finding The Index.
+    gate:
+      - "game.indexFound && !game.indexConcluded"
+    effects:
+      - set: { game.indexConcluded: true }
+
+flow:
+  - call: setupWorld
+  - while: true
+    do:
+      - each: who
+        in: seats
+        do:
+          - prompt: { seat: who, offer: [step, turn, examine, speak, conclude] }
