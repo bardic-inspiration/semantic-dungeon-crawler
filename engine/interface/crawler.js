@@ -384,7 +384,13 @@ function dispatch(intent, params = {}) {
   const st = getState();
   if (st.ended) return;
   const ok = session.act(intent, params);
-  if (!ok) return;
+  if (!ok) {
+    if (intent === "step") {
+      anim.shake = 5;
+      audio.bump();
+    }
+    return;
+  }
   const next = getState();
   const g = next.game;
 

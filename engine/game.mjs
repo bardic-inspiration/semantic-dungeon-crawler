@@ -14,18 +14,27 @@ import { surfaceHost, surfaceMap } from "./host.mjs";
 
 export { core };
 
-export function openGame({ kit, base, extensions = [], scenario, surface }) {
+export function openGame({ kit, base, extensions = [], scenario, scenarios = [], behaviors = [], surface }) {
   const registry = core.compile({ kit, base, extensions });
-  const mapId = scenario.map ?? "surface";
-  const loaded = core.loadScenario(registry, { ...scenario, map: mapId }, {
-    maps: { [mapId]: surfaceMap(surface, scenario.ruleset, mapId) },
-    host: surfaceHost(surface),
-  });
+  const host = surfaceHost(surface);
+  const maps = {};
+  const loadScenario = (doc) => {
+    const mapId = doc.map ?? "surface";
+    if (!maps[mapId]) maps[mapId] = surfaceMap(surface, doc.ruleset, mapId);
+    return core.loadScenario(registry, { ...doc, map: mapId }, { maps, host });
+  };
+  const loaded = loadScenario(scenario);
+  const scenarioList = scenarios.length > 0 ? scenarios.map(loadScenario) : [loaded];
+  const scenariosById = Object.fromEntries(scenarioList.map((s) => [s.doc.scenario.id, s]));
+  const compiledBehaviors = core.compileBehaviors(registry, behaviors);
   const table = (name) => core.compileExpression(registry, `tables.${name}`).evaluate(core.emptyState(), loaded);
 
   return {
     registry,
     scenario: loaded,
+    scenarios: scenariosById,
+    behaviors: compiledBehaviors,
+    loadScenario,
     surface,
     /** A table of the compiled ruleset, as plain data. */
     table,
@@ -67,8 +76,10 @@ export function openGame({ kit, base, extensions = [], scenario, surface }) {
       return session;
     },
     /** Generic runner for any core ruleset: inspect state, legal options, and submit intents. */
-    openMatch(seed) {
-      const match = new core.Match(registry, loaded, seed);
+    openMatch(seed, scenarioId) {
+      const target = scenarioId ? scenariosById[scenarioId] : loaded;
+      if (!target) throw new Error(`unknown scenario "${scenarioId}"`);
+      const match = new core.Match(registry, target, seed);
       let pending = match.advance();
       return {
         match,

@@ -68,8 +68,10 @@ globals:
   turns: { type: int, default: 0 }
   shiftCount: { type: int, default: 0 }
   shiftTension: { type: int, default: 0 }
-  indexRoomIdx: { type: int, default: 11 }
-  indexThesis: { type: cell, default: [0, 0] }
+  shiftThreshold: { type: int, default: 0, doc: "Per-scenario override for tables.shiftThreshold when > 0." }
+  startingClues: { type: int, default: 0, doc: "Number of Index clues seeded by setupWorld at match start." }
+  indexRoomIdx: { type: int, default: 11, visible: "game.indexFound" }
+  indexThesis: { type: cell, default: [0, 0], visible: "game.indexFound" }
   indexFound: { type: bool, default: false }
   indexConcluded: { type: bool, default: false }
   cluesFound: { type: list<cell>, default: [] }
@@ -77,6 +79,14 @@ globals:
   hasLastWord: { type: bool, default: false }
   chain: { type: int, default: 0 }
   paradoxTriggered: { type: bool, default: false }
+  # Lightweight spatial/action memory so stateless UtilitySeat behaviors avoid immediate oscillation.
+  prevPx: { type: int, default: -1 }
+  prevPy: { type: int, default: -1 }
+  prevRoomIdx: { type: int, default: -1 }
+  lastIntent: { type: string, default: "start" }
+  lastTurnDelta: { type: int, default: 0 }
+  turnsInPlace: { type: int, default: 0 }
+  roomTiles: { type: list<int>, default: [] }
   # Structured readout of the latest turn for interface narration and animation.
   lastAction: { type: string, default: "start" }
   lastResult: { type: string, default: "enter" }
@@ -95,6 +105,7 @@ globals:
   paradoxes: { type: int, default: 0 }
   wordsSpoken: { type: int, default: 0 }
   forgesDone: { type: int, default: 0 }
+  mirrorsUsed: { type: int, default: 0 }
   trail: { type: list<cell>, default: [] }
   roomTrail: { type: list<int>, default: [0] }
 
@@ -102,13 +113,16 @@ kinds:
   room:
     fields:
       idx: int
-      anchor: cell
+      anchor: { type: cell, visible: "self.visited || game.indexFound" }
       layout: int
       phase: { type: int, default: 0 }
       visited: { type: bool, default: false }
       attuned: { type: int, default: 0 }
-      indexRoom: { type: bool, default: false }
-      sealed: { type: bool, default: false }
+      indexRoom: { type: bool, default: false, visible: "self.visited || game.indexFound" }
+      sealed:
+        type: bool
+        default: false
+        visible: "self.visited || game.indexFound || all.room.exists(c, c.idx == game.roomIdx && (c.nExit == self.idx || c.eExit == self.idx || c.sExit == self.idx || c.wExit == self.idx))"
       nExit: { type: int, default: -1 }
       eExit: { type: int, default: -1 }
       sExit: { type: int, default: -1 }
@@ -246,6 +260,7 @@ procedures:
   # Shifts the Escher streets: cycles room masonry phases and rotates secondary street links.
   triggerShift:
     do:
+      - let: { roomTotal: "all.room.size()" }
       - set:
           game.shiftCount: "game.shiftCount + 1"
           game.shiftTension: 0
@@ -255,10 +270,10 @@ procedures:
         do:
           - set: { r.phase: "(r.phase + 1) % 3" }
           # Escher drift: side archways shift across districts while N/S keep the city connected.
-          - if: "!r.indexRoom && r.idx > 0 && (r.idx + game.shiftCount) % 2 == 0"
+          - if: "roomTotal > 2 && r.eExit >= 0 && r.wExit >= 0 && !r.indexRoom && r.idx > 0 && (r.idx + game.shiftCount) % 2 == 0"
             then:
-              - let: { nextE: "(r.eExit + 1) % tables.roomCount" }
-              - let: { safeE: "nextE == r.idx ? (nextE + 1) % tables.roomCount : nextE" }
+              - let: { nextE: "(r.eExit + 1) % roomTotal" }
+              - let: { safeE: "nextE == r.idx ? (nextE + 1) % roomTotal : nextE" }
               - set:
                   r.eExit: r.wExit
                   r.wExit: safeE
@@ -280,12 +295,17 @@ procedures:
       - set:
           game.lastRoomFrom: fromIdx
           game.lastRoomTo: targetIdx
+          game.prevRoomIdx: fromIdx
+          game.prevPx: -1
+          game.prevPy: -1
+          game.turnsInPlace: 0
           game.roomIdx: targetIdx
           game.px: sx
           game.py: sy
           game.facing: sface
           dest.visited: true
           game.roomTrail: "game.roomTrail + [targetIdx]"
+          game.roomTiles: "[sy * 7 + sx]"
       - if: "dest.indexRoom && !game.indexFound"
         then:
           - set:
@@ -336,8 +356,9 @@ procedures:
   setupWorld:
     do:
       - set:
-          game.lucidity: tables.lucidityMax
-          game.lucidityMax: tables.lucidityMax
+          game.lucidityMax: "game.lucidityMax > 0 ? game.lucidityMax : tables.lucidityMax"
+          game.lucidity: "game.lucidity > 0 ? min(game.lucidity, game.lucidityMax) : game.lucidityMax"
+          game.roomTiles: "[game.py * 7 + game.px]"
       # 1. Create rooms anchored to distinct corpus passages across all Wings.
       - each: idx
         in: "range(tables.roomCount)"
@@ -560,20 +581,32 @@ procedures:
                         rewardTier: "r.idx >= 6 ? 3 : 2"
                         visiblePhase: "(r.idx + 1) % 3"
       # 6. Deal starting hand of 7 cards: 5 diverse Tier-1 Cantrips + 2 potent Tier-2 Found Cards!
-      - each: s
-        in: "range(tables.handSize)"
-        do:
-          - call: pickPassage
-            as: { cardP: picked }
-          - let: { startTier: "s >= 5 ? 2 : 1" }
-          - create:
-              kind: card
-              as: c
-              fields:
-                slot: s
-                passage: cardP
-                tier: startTier
-                charges: startTier
+      - if: "all.card.size() == 0"
+        then:
+          - each: s
+            in: "range(tables.handSize)"
+            do:
+              - call: pickPassage
+                as: { cardP: picked }
+              - let: { startTier: "s >= 5 ? 2 : 1" }
+              - create:
+                  kind: card
+                  as: c
+                  fields:
+                    slot: s
+                    passage: cardP
+                    tier: startTier
+                    charges: startTier
+      - if: "game.startingClues > 0"
+        then:
+          - each: ci
+            in: "range(game.startingClues)"
+            do:
+              - call: pickNear
+                with: { target: game.indexThesis, bandFrom: "2 + ci * 4", bandTo: "16 + ci * 6" }
+                as: { initClue: picked }
+              - call: addClue
+                with: { clue: initClue }
       - set:
           game.lastTarget: startRoom.anchor
           game.lastAction: "'start'"
@@ -828,6 +861,7 @@ procedures:
       - let: { newTier: "card.tier >= 2 && sim >= tables.midSim ? 3 : (sim >= tables.midSim || card.tier >= 2 ? 2 : 1)" }
       - let: { heal: "sim >= tables.midSim ? 3 : 2" }
       - set:
+          feat.state: 1
           game.lucidity: "min(game.lucidityMax, game.lucidity + heal)"
           game.shiftTension: 0
           game.forgesDone: "game.forgesDone + 1"
@@ -846,6 +880,8 @@ procedures:
       # Semantic reflection: resonant words elevate (+1 tier); discordant words invert into a sharp Antithesis weapon!
       - let: { sim: "1000 - distance(card.passage, feat.anchor)" }
       - set:
+          feat.state: 1
+          game.mirrorsUsed: "game.mirrorsUsed + 1"
           game.lastAction: "'mirror'"
           game.lastSim: sim
           game.lastTarget: feat.anchor
@@ -968,6 +1004,9 @@ intents:
       - set:
           game.facing: "(game.facing + delta + 4) % 4"
           game.turns: "game.turns + 1"
+          game.turnsInPlace: "game.turnsInPlace + 1"
+          game.lastTurnDelta: delta
+          game.lastIntent: "'turn'"
           game.lastAction: "'turn'"
           game.lastResult: "delta > 0 ? 'right' : 'left'"
           game.lastShifted: false
@@ -976,78 +1015,90 @@ intents:
     doc: Move forward (0), backward (1), strafe left (2), or strafe right (3).
     params:
       dir: { type: int, in: "[0, 1, 2, 3]" }
+    gate:
+      - >-
+        cel.bind(cur, all.room.filter(r, r.idx == game.roomIdx).first(),
+        cel.bind(moveDir, dir == 0 ? game.facing : dir == 1 ? (game.facing + 2) % 4 : dir == 2 ? (game.facing + 3) % 4 : (game.facing + 1) % 4,
+        cel.bind(nx, game.px + (moveDir == 1 ? 1 : moveDir == 3 ? -1 : 0),
+        cel.bind(ny, game.py + (moveDir == 2 ? 1 : moveDir == 0 ? -1 : 0),
+          nx >= 0 && nx < 7 && ny >= 0 && ny < 7 &&
+          cel.bind(tile, tables.layouts[cur.layout][ny * 7 + nx],
+          cel.bind(archDest, tile == 5 ? cur.nExit : tile == 6 ? cur.eExit : tile == 7 ? cur.sExit : tile == 8 ? cur.wExit : -1,
+            archDest >= 0
+              ? all.room.exists(r, r.idx == archDest && (!r.sealed || game.cluesFound.size() >= 3))
+              : (tile == 1 || (tile == 2 && cur.phase != 2) || (tile == 3 && cur.phase != 0) || (tile == 4 && cur.phase != 1))
+                && !all.feature.exists(f, f.roomIdx == game.roomIdx && f.gx == nx && f.gy == ny && (f.visiblePhase == -1 || f.visiblePhase == cur.phase) && f.solid)
+          ))
+        ))))
     effects:
-      - set: { game.lastShifted: false }
+      - set:
+          game.lastShifted: false
+          game.lastIntent: "'step'"
+          game.turnsInPlace: 0
       - let: { cur: "all.room.filter(r, r.idx == game.roomIdx).first()" }
+      - let: { effShift: "game.shiftThreshold > 0 ? game.shiftThreshold : tables.shiftThreshold" }
       - let: { moveDir: "dir == 0 ? game.facing : dir == 1 ? (game.facing + 2) % 4 : dir == 2 ? (game.facing + 3) % 4 : (game.facing + 1) % 4" }
       - let: { dx: "moveDir == 1 ? 1 : moveDir == 3 ? -1 : 0" }
       - let: { dy: "moveDir == 2 ? 1 : moveDir == 0 ? -1 : 0" }
       - let: { nx: "game.px + dx", ny: "game.py + dy" }
-      - if: "nx < 0 || nx >= 7 || ny < 0 || ny >= 7"
+      - let: { tile: "tables.layouts[cur.layout][ny * 7 + nx]" }
+      - let: { archDest: "tile == 5 ? cur.nExit : tile == 6 ? cur.eExit : tile == 7 ? cur.sExit : tile == 8 ? cur.wExit : -1" }
+      - if: "archDest >= 0"
         then:
-          - set: { game.lastAction: "'step'", game.lastResult: "'wall'" }
-        else:
-          - let: { tile: "tables.layouts[cur.layout][ny * 7 + nx]" }
-          - let: { archDest: "tile == 5 ? cur.nExit : tile == 6 ? cur.eExit : tile == 7 ? cur.sExit : tile == 8 ? cur.wExit : -1" }
-          - if: "archDest >= 0"
+          - let: { destRoom: "all.room.filter(r, r.idx == archDest).first()" }
+          - let: { sx: "tile == 5 ? 3 : tile == 7 ? 3 : tile == 6 ? 1 : 5" }
+          - let: { sy: "tile == 5 ? 5 : tile == 7 ? 1 : 3" }
+          - set:
+              game.steps: "game.steps + 1"
+              game.shiftTension: "game.shiftTension + 2"
+              game.lastAction: "'step'"
+              game.lastResult: "'cross'"
+          - call: enterRoom
+            with: { targetIdx: archDest, sx: sx, sy: sy, sface: game.facing }
+          - if: "game.shiftTension >= effShift && !destRoom.indexRoom"
             then:
-              - let: { destRoom: "all.room.filter(r, r.idx == archDest).first()" }
-              - if: "destRoom.sealed && game.cluesFound.size() < 3"
-                then:
-                  - set:
-                      game.lastAction: "'index'"
-                      game.lastResult: "'sealed'"
-                      game.lastTarget: game.indexThesis
-                else:
-                  - let: { sx: "tile == 5 ? 3 : tile == 7 ? 3 : tile == 6 ? 1 : 5" }
-                  - let: { sy: "tile == 5 ? 5 : tile == 7 ? 1 : 3" }
-                  - set:
-                      game.steps: "game.steps + 1"
-                      game.shiftTension: "game.shiftTension + 2"
-                      game.lastAction: "'step'"
-                      game.lastResult: "'cross'"
-                  - call: enterRoom
-                    with: { targetIdx: archDest, sx: sx, sy: sy, sface: game.facing }
-                  - if: "game.shiftTension >= tables.shiftThreshold && !destRoom.indexRoom"
-                    then:
-                      - call: triggerShift
-            else:
-              - let: { openTile: "tile == 1 || (tile == 2 && cur.phase != 2) || (tile == 3 && cur.phase != 0) || (tile == 4 && cur.phase != 1)" }
-              - let: { blockers: "all.feature.filter(f, f.roomIdx == game.roomIdx && f.gx == nx && f.gy == ny && (f.visiblePhase == -1 || f.visiblePhase == cur.phase) && f.solid)" }
-              - if: "openTile && blockers.size() == 0"
-                then:
-                  - set:
-                      game.px: nx
-                      game.py: ny
-                      game.steps: "game.steps + 1"
-                      game.shiftTension: "game.shiftTension + 1"
-                      game.lastAction: "'step'"
-                      game.lastResult: "'walk'"
-                  # Auto-collect any uncollected Relic card lying on this flagstone!
-                  - let: { relics: "all.feature.filter(f, f.roomIdx == game.roomIdx && f.gx == nx && f.gy == ny && f.ftype == 'relic' && f.state == 0 && (f.visiblePhase == -1 || f.visiblePhase == cur.phase))" }
-                  - if: "relics.size() > 0"
-                    then:
-                      - let: { rel: "relics.first()" }
-                      - set:
-                          rel.state: 2
-                          game.lastAction: "'relic'"
-                          game.lastResult: "'pickup'"
-                          game.lastPower: rel.rewardTier
-                          game.lastTarget: rel.anchor
-                      - call: grantCard
-                        with: { passage: rel.anchor, tier: rel.rewardTier }
-                  - if: "game.shiftTension >= tables.shiftThreshold && !cur.indexRoom"
-                    then:
-                      - call: triggerShift
-                else:
-                  - set:
-                      game.lastAction: "'step'"
-                      game.lastResult: "blockers.size() > 0 ? 'blocked' : 'wall'"
+              - call: triggerShift
+        else:
+          - let: { oldTile: "game.py * 7 + game.px", newTile: "ny * 7 + nx" }
+          - if: "!game.roomTiles.exists(t, t == oldTile)"
+            then:
+              - set: { game.roomTiles: "game.roomTiles + [oldTile]" }
+          - set:
+              game.prevPx: game.px
+              game.prevPy: game.py
+              game.px: nx
+              game.py: ny
+              game.steps: "game.steps + 1"
+              game.shiftTension: "game.shiftTension + 1"
+              game.lastAction: "'step'"
+              game.lastResult: "'walk'"
+          - if: "!game.roomTiles.exists(t, t == newTile)"
+            then:
+              - set: { game.roomTiles: "game.roomTiles + [newTile]" }
+          # Auto-collect any uncollected Relic card lying on this flagstone!
+          - let: { relics: "all.feature.filter(f, f.roomIdx == game.roomIdx && f.gx == nx && f.gy == ny && f.ftype == 'relic' && f.state == 0 && (f.visiblePhase == -1 || f.visiblePhase == cur.phase))" }
+          - if: "relics.size() > 0"
+            then:
+              - let: { rel: "relics.first()" }
+              - set:
+                  rel.state: 2
+                  game.lastAction: "'relic'"
+                  game.lastResult: "'pickup'"
+                  game.lastPower: rel.rewardTier
+                  game.lastTarget: rel.anchor
+              - call: grantCard
+                with: { passage: rel.anchor, tier: rel.rewardTier }
+          - if: "game.shiftTension >= effShift && !cur.indexRoom"
+            then:
+              - call: triggerShift
 
   examine:
     doc: Inspect what stands directly ahead, collecting free clues or dropped relics.
     effects:
-      - set: { game.lastShifted: false }
+      - set:
+          game.lastShifted: false
+          game.lastIntent: "'examine'"
+          game.turnsInPlace: 0
       - let: { cur: "all.room.filter(r, r.idx == game.roomIdx).first()" }
       - let: { dx: "game.facing == 1 ? 1 : game.facing == 3 ? -1 : 0" }
       - let: { dy: "game.facing == 2 ? 1 : game.facing == 0 ? -1 : 0" }
@@ -1089,9 +1140,12 @@ intents:
   speak:
     doc: Invoke the magical word card in `slot` (0..6) toward whatever stands ahead, or onto the street itself.
     params:
-      slot: { type: int, in: "range(tables.handSize)" }
+      slot: { type: int, in: "all.card.map(c, c.slot)" }
     effects:
-      - set: { game.lastShifted: false }
+      - set:
+          game.lastShifted: false
+          game.lastIntent: "'speak'"
+          game.turnsInPlace: 0
       - let: { card: "all.card.filter(c, c.slot == slot).first()" }
       - let: { cur: "all.room.filter(r, r.idx == game.roomIdx).first()" }
       - let: { playedPassage: card.passage, playedTier: card.tier }
@@ -1173,10 +1227,14 @@ intents:
     gate:
       - "game.indexFound && !game.indexConcluded"
     effects:
-      - set: { game.indexConcluded: true }
+      - set:
+          game.indexConcluded: true
+          game.lastIntent: "'conclude'"
 
 flow:
-  - call: setupWorld
+  - if: "all.room.size() == 0"
+    then:
+      - call: setupWorld
   - while: true
     do:
       - each: who

@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { parse } from "yaml";
 import { buildProject } from "../../engine/build.mjs";
 import { core, openGame } from "../../engine/game.mjs";
-import { playOut, strategies } from "../../engine/sim.mjs";
+import { playOut, simulateBatch, strategies } from "../../engine/sim.mjs";
 import { TOY_EXTENSION, toyGame } from "../helpers.mjs";
 
 let toy;
@@ -82,6 +82,28 @@ test("a match is a pure function of its seed and picks, and core can replay its 
   assert.notEqual(core.hashLog(a.match.log), core.hashLog(toy.game.start("e", picks).match.log));
   const replayed = core.replay(toy.game.registry, toy.game.scenario, a.match.log);
   assert.equal(core.hashLog(replayed.log), core.hashLog(a.match.log));
+});
+
+test("openGame compiles core behavior sets and simulateBatch runs them agnostically", () => {
+  const bestBehavior = {
+    format: 2,
+    behaviorSet: { id: "toy-best" },
+    ruleset: { id: "sdc-hand", version: "0.1.0" },
+    behaviors: {
+      greedy: { scores: { play: "game.worth[slot]" } },
+    },
+  };
+  const gameWithBehaviors = openGame({
+    ...toy.project.docs,
+    behaviors: [bestBehavior],
+    surface: toy.surface,
+  });
+  const { rows, records, groups } = simulateBatch(gameWithBehaviors, { seeds: 4 });
+  assert.equal(rows.length, 2);
+  assert.equal(records.length, 8);
+  const greedy = groups.find((g) => g.behavior === "greedy");
+  assert.equal(greedy.outcomes.win, 4);
+  assert.ok(records.every((r) => typeof r.logHash === "string" && r.logHash.length === 8));
 });
 
 test("a project builds to one self-contained page", async () => {

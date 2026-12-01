@@ -1,0 +1,43 @@
+# Full 12-room procedural expedition through The Library District.
+format: 2
+scenario: { id: expedition, title: Expedition (12-Room Procedural) }
+ruleset: { id: sdc-crawler, version: 0.1.0 }
+
+seats:
+  player: {}
+
+map: surface
+
+end:
+  - when: "game.lucidity <= 0"
+    outcome:
+      result: "'lost'"
+      steps: "game.steps"
+      words: "game.wordsSpoken"
+      clues: "game.cluesFound.size()"
+      guardians: "game.guardiansCleared"
+      puzzles: "game.puzzlesSolved"
+      shifts: "game.shiftCount"
+      paradoxes: "game.paradoxes"
+      forges: "game.forgesDone"
+      shrines: "game.shrinesUsed"
+      mirrors: "game.mirrorsUsed"
+      lucidity: "game.lucidity"
+      roomsVisited: "all.room.filter(r, r.visited).size()"
+  - when: "game.indexConcluded"
+    outcome:
+      result: "'win'"
+      steps: "game.steps"
+      words: "game.wordsSpoken"
+      clues: "game.cluesFound.size()"
+      guardians: "game.guardiansCleared"
+      puzzles: "game.puzzlesSolved"
+      shifts: "game.shiftCount"
+      paradoxes: "game.paradoxes"
+      forges: "game.forgesDone"
+      shrines: "game.shrinesUsed"
+      mirrors: "game.mirrorsUsed"
+      lucidity: "game.lucidity"
+      roomsVisited: "all.room.filter(r, r.visited).size()"
+
+limits: { maxDecisions: 400 }

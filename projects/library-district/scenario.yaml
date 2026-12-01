@@ -17,6 +17,15 @@ end:
       steps: "game.steps"
       words: "game.wordsSpoken"
       clues: "game.cluesFound.size()"
+      guardians: "game.guardiansCleared"
+      puzzles: "game.puzzlesSolved"
+      shifts: "game.shiftCount"
+      paradoxes: "game.paradoxes"
+      forges: "game.forgesDone"
+      shrines: "game.shrinesUsed"
+      mirrors: "game.mirrorsUsed"
+      lucidity: "game.lucidity"
+      roomsVisited: "all.room.filter(r, r.visited).size()"
   - when: "game.indexConcluded"
     outcome:
       result: "'win'"
@@ -25,5 +34,12 @@ end:
       clues: "game.cluesFound.size()"
       guardians: "game.guardiansCleared"
       puzzles: "game.puzzlesSolved"
+      shifts: "game.shiftCount"
+      paradoxes: "game.paradoxes"
+      forges: "game.forgesDone"
+      shrines: "game.shrinesUsed"
+      mirrors: "game.mirrorsUsed"
+      lucidity: "game.lucidity"
+      roomsVisited: "all.room.filter(r, r.visited).size()"
 
 limits: { maxDecisions: 5000 }

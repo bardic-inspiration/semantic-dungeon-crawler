@@ -1,0 +1,167 @@
+# Iconoclast behavior: aggressive seeker who confronts Word-Guardians, seeks
+# Mirror inversions and Paradox Surges, shakes Bookshelves for Tier-3 Relics,
+# and fractures the Escher masonry.
+format: 2
+behaviorSet: { id: iconoclast, title: Iconoclast }
+ruleset: { id: sdc-crawler, version: 0.1.0 }
+
+behaviors:
+  iconoclast:
+    doc: Confrontational iconoclast prioritizing Guardians, Mirror inversions, Paradox Surges, and stack-shaking.
+    scores:
+      conclude: 10000
+
+      examine: >-
+        cel.bind(cur, all.room.filter(r, r.idx == game.roomIdx).first(),
+        cel.bind(tx, game.px + (game.facing == 1 ? 1 : game.facing == 3 ? -1 : 0),
+        cel.bind(ty, game.py + (game.facing == 2 ? 1 : game.facing == 0 ? -1 : 0),
+        cel.bind(hits, all.feature.filter(f, f.roomIdx == game.roomIdx && f.gx == tx && f.gy == ty && (f.visiblePhase == -1 || f.visiblePhase == cur.phase)),
+          hits.size() == 0 ? -200 :
+          cel.bind(f, hits.first(),
+            (f.ftype == 'relic' && f.state == 0) ? 550 :
+            (f.ftype == 'bookshelf' && f.clueLinked && !game.cluesFound.exists(c, c == f.anchor)) ? 490 :
+            -200
+          )
+        ))))
+
+      speak: >-
+        cel.bind(cur, all.room.filter(r, r.idx == game.roomIdx).first(),
+        cel.bind(card, all.card.filter(c, c.slot == slot).first(),
+        cel.bind(tx, game.px + (game.facing == 1 ? 1 : game.facing == 3 ? -1 : 0),
+        cel.bind(ty, game.py + (game.facing == 2 ? 1 : game.facing == 0 ? -1 : 0),
+        cel.bind(hits, all.feature.filter(f, f.roomIdx == game.roomIdx && f.gx == tx && f.gy == ty && (f.visiblePhase == -1 || f.visiblePhase == cur.phase)),
+        cel.bind(echoSim, game.hasLastWord ? (1000 - distance(card.passage, game.lastWord)) : 0,
+        cel.bind(paradoxReady, game.chain >= 2 && game.hasLastWord && echoSim <= tables.antiSim,
+        cel.bind(buildChain, game.hasLastWord && game.chain < 2 && echoSim >= tables.midSim ? 95 : 0,
+        cel.bind(clueSim, game.cluesFound.size() > 0 ? game.cluesFound.map(cl, 1000 - distance(card.passage, cl)).max() : 0,
+        cel.bind(curSim, 1000 - distance(card.passage, cur.anchor),
+          hits.size() > 0 ?
+            cel.bind(f, hits.first(),
+            cel.bind(sim, 1000 - distance(card.passage, f.anchor),
+              f.ftype == 'guardian' && f.state < 2 ?
+                cel.bind(eff, f.stance == 'polarity' ? (f.state == 0 ? 'harmony' : 'antithesis') : f.stance,
+                cel.bind(pBonus, paradoxReady ? 360 : buildChain,
+                  eff == 'antithesis' ?
+                    (sim <= tables.antiSim ? 490 + (0 - sim) / 2 + card.tier * 35 + pBonus :
+                     sim >= tables.highSim ? -100 + pBonus :
+                     345 - sim / 4 + card.tier * 25 + pBonus) :
+                  eff == 'harmony' ?
+                    (sim >= tables.highSim ? 490 + sim / 2 + card.tier * 35 + pBonus :
+                     sim <= tables.antiSim ? -100 + pBonus :
+                     345 + sim / 4 + card.tier * 25 + pBonus) :
+                  (tables.wingSources[cellAt(card.passage).source] == tables.wingSources[cellAt(f.anchor).source] || game.chain >= 1 || card.tier >= 2) ?
+                    480 + abs(sim) / 3 + card.tier * 35 + pBonus :
+                    345 + card.tier * 20 + pBonus
+                )) :
+              f.ftype == 'mirror' && f.state == 0 ?
+                (sim < tables.midSim ? 430 + (0 - sim) / 3 + (paradoxReady ? 200 : buildChain) : 355 + sim / 3) :
+              f.ftype == 'bookshelf' && f.state == 0 ?
+                (sim <= tables.antiSim ? 520 + (0 - sim) / 2 : 355 - sim / 4) :
+              f.ftype == 'scales' && f.state < 2 ?
+                cel.bind(ease, (card.tier - 1) * 45 + game.chain * 12,
+                  f.stance == 'antithesis'
+                    ? (sim <= tables.antiSim + ease ? 500 + (0 - sim) / 2 : 345 - sim / 4)
+                    : (sim >= tables.midSim - ease ? 500 + sim / 2 : 345 + sim / 4)) :
+              f.ftype == 'lectern' && f.state < 2 ?
+                cel.bind(sim2, 1000 - distance(card.passage, f.anchor2),
+                cel.bind(comb, sim + sim2,
+                cel.bind(ease, (card.tier - 1) * 65 + game.chain * 15,
+                  (comb >= tables.midSim * 2 - ease && sim >= -40 && sim2 >= -40) ? 510 + comb / 3 :
+                  (max(sim, sim2) >= tables.highSim - 30 && f.state == 0) ? 410 + max(sim, sim2) / 3 :
+                  345 + comb / 6
+                ))) :
+              f.ftype == 'gargoyle' && f.state < 2 ?
+                (sim <= tables.antiSim ? 440 + (0 - sim) / 2 :
+                 sim >= tables.midSim - (card.tier - 1) * 35 ? 460 + sim / 2 : 350 + sim / 4) :
+              f.ftype == 'brazier' ?
+                (game.lucidity * 2 <= game.lucidityMax ? 460 + sim / 2 + card.tier * 20 : -120) :
+              f.ftype == 'wayshrine' ?
+                (game.cluesFound.size() >= 2 && game.lastAction != 'wayshrine' && curSim > tables.antiSim
+                  ? 380 + clueSim / 2 + card.tier * 15
+                  : -90) :
+              -180
+            ))
+          :
+            cel.bind(tile, tx >= 0 && tx < 7 && ty >= 0 && ty < 7 ? tables.layouts[cur.layout][ty * 7 + tx] : 0,
+            cel.bind(archDest, tile == 5 ? cur.nExit : tile == 6 ? cur.eExit : tile == 7 ? cur.sExit : tile == 8 ? cur.wExit : -1,
+              (archDest >= 0 && all.room.exists(r, r.idx == archDest && r.sealed) && game.cluesFound.size() < 3)
+                ? 440 + clueSim / 2 + card.tier * 30
+                : (paradoxReady ? 355 : -180)
+            ))
+        ))))))))))
+
+      turn: >-
+        cel.bind(cur, all.room.filter(r, r.idx == game.roomIdx).first(),
+        cel.bind(nf, (game.facing + delta + 4) % 4,
+        cel.bind(ntx, game.px + (nf == 1 ? 1 : nf == 3 ? -1 : 0),
+        cel.bind(nty, game.py + (nf == 2 ? 1 : nf == 0 ? -1 : 0),
+        cel.bind(bf, (game.facing + 2) % 4,
+        cel.bind(btx, game.px + (bf == 1 ? 1 : bf == 3 ? -1 : 0),
+        cel.bind(bty, game.py + (bf == 2 ? 1 : bf == 0 ? -1 : 0),
+        cel.bind(want, all.feature.filter(f, f.roomIdx == game.roomIdx && (f.visiblePhase == -1 || f.visiblePhase == cur.phase) && (
+          (f.ftype == 'relic' && f.state == 0) ||
+          (f.ftype == 'guardian' && f.state < 2) ||
+          (f.ftype == 'mirror' && f.state == 0) ||
+          (f.ftype == 'bookshelf' && (f.state == 0 || (f.clueLinked && !game.cluesFound.exists(c, c == f.anchor)))) ||
+          (f.ftype == 'scales' && f.state < 2) ||
+          (f.ftype == 'lectern' && f.state < 2) ||
+          (f.ftype == 'gargoyle' && f.state < 2) ||
+          (f.ftype == 'brazier' && game.lucidity * 2 <= game.lucidityMax) ||
+          (f.ftype == 'wayshrine' && game.cluesFound.size() >= 2 && game.lastAction != 'wayshrine')
+        )),
+        cel.bind(undoPen, (game.lastIntent == 'turn' && delta == -game.lastTurnDelta) ? -320 : 0,
+        cel.bind(spinPen, game.turnsInPlace >= 3 ? -420 : 0,
+        cel.bind(facesWanted, want.exists(f, f.gx == ntx && f.gy == nty),
+        cel.bind(behindWanted, want.exists(f, f.gx == btx && f.gy == bty),
+        cel.bind(nTile, ntx >= 0 && ntx < 7 && nty >= 0 && nty < 7 ? tables.layouts[cur.layout][nty * 7 + ntx] : 0,
+        cel.bind(nArch, nTile == 5 ? cur.nExit : nTile == 6 ? cur.eExit : nTile == 7 ? cur.sExit : nTile == 8 ? cur.wExit : -1,
+        cel.bind(facesSealed, nArch >= 0 && all.room.exists(r, r.idx == nArch && r.sealed) && game.cluesFound.size() < 3,
+          (facesWanted || facesSealed ? 340 : behindWanted ? 332 + (delta > 0 ? 4 : 0) : -100) + undoPen + spinPen
+        )))))))))))))))
+
+      step: >-
+        cel.bind(cur, all.room.filter(r, r.idx == game.roomIdx).first(),
+        cel.bind(moveDir, dir == 0 ? game.facing : dir == 1 ? (game.facing + 2) % 4 : dir == 2 ? (game.facing + 3) % 4 : (game.facing + 1) % 4,
+        cel.bind(nx, game.px + (moveDir == 1 ? 1 : moveDir == 3 ? -1 : 0),
+        cel.bind(ny, game.py + (moveDir == 2 ? 1 : moveDir == 0 ? -1 : 0),
+        cel.bind(tile, tables.layouts[cur.layout][ny * 7 + nx],
+        cel.bind(archDest, tile == 5 ? cur.nExit : tile == 6 ? cur.eExit : tile == 7 ? cur.sExit : tile == 8 ? cur.wExit : -1,
+        cel.bind(want, all.feature.filter(f, f.roomIdx == game.roomIdx && (f.visiblePhase == -1 || f.visiblePhase == cur.phase) && (
+          (f.ftype == 'relic' && f.state == 0) ||
+          (f.ftype == 'guardian' && f.state < 2) ||
+          (f.ftype == 'mirror' && f.state == 0) ||
+          (f.ftype == 'bookshelf' && (f.state == 0 || (f.clueLinked && !game.cluesFound.exists(c, c == f.anchor)))) ||
+          (f.ftype == 'scales' && f.state < 2) ||
+          (f.ftype == 'lectern' && f.state < 2) ||
+          (f.ftype == 'gargoyle' && f.state < 2) ||
+          (f.ftype == 'brazier' && game.lucidity * 2 <= game.lucidityMax) ||
+          (f.ftype == 'wayshrine' && game.cluesFound.size() >= 2 && game.lastAction != 'wayshrine')
+        )),
+        cel.bind(relicHere, all.feature.exists(f, f.roomIdx == game.roomIdx && f.gx == nx && f.gy == ny && f.ftype == 'relic' && f.state == 0 && (f.visiblePhase == -1 || f.visiblePhase == cur.phase)),
+        cel.bind(novelBonus, archDest >= 0 ? 0 : (!game.roomTiles.exists(t, t == ny * 7 + nx) ? 45 : -35) + (nx == game.prevPx && ny == game.prevPy ? -65 : 0),
+          relicHere ? 420 :
+          want.size() > 0 ?
+            (archDest >= 0 ? -40 :
+              cel.bind(minD, want.map(f, abs(nx - f.gx) + abs(ny - f.gy)).min(),
+                100 + (minD == 1 ? 185 : (12 - minD) * 14) + novelBonus))
+          :
+            (archDest >= 0 ?
+              (all.room.exists(r, r.idx == archDest && !r.visited) ? 280 :
+               archDest != game.prevRoomIdx ? 185 : 70)
+            :
+              cel.bind(tx, cur.nExit >= 0 && all.room.exists(r, r.idx == cur.nExit && !r.visited) ? 3 :
+                           cur.eExit >= 0 && all.room.exists(r, r.idx == cur.eExit && !r.visited) ? 6 :
+                           cur.wExit >= 0 && all.room.exists(r, r.idx == cur.wExit && !r.visited) ? 0 :
+                           cur.sExit >= 0 && all.room.exists(r, r.idx == cur.sExit && !r.visited) ? 3 :
+                           cur.nExit >= 0 && cur.nExit != game.prevRoomIdx ? 3 :
+                           cur.eExit >= 0 && cur.eExit != game.prevRoomIdx ? 6 :
+                           cur.wExit >= 0 && cur.wExit != game.prevRoomIdx ? 0 : 3,
+              cel.bind(ty, cur.nExit >= 0 && all.room.exists(r, r.idx == cur.nExit && !r.visited) ? 0 :
+                           cur.eExit >= 0 && all.room.exists(r, r.idx == cur.eExit && !r.visited) ? 3 :
+                           cur.wExit >= 0 && all.room.exists(r, r.idx == cur.wExit && !r.visited) ? 3 :
+                           cur.sExit >= 0 && all.room.exists(r, r.idx == cur.sExit && !r.visited) ? 6 :
+                           cur.nExit >= 0 && cur.nExit != game.prevRoomIdx ? 0 :
+                           cur.eExit >= 0 && cur.eExit != game.prevRoomIdx ? 3 :
+                           cur.wExit >= 0 && cur.wExit != game.prevRoomIdx ? 3 : 6,
+                100 + (10 - (abs(nx - tx) + abs(ny - ty))) * 16 + novelBonus)))
+        )))))))))
