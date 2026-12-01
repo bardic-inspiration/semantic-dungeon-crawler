@@ -1,0 +1,108 @@
+# Pre-populated puzzle vault containing Twin Scales (both harmony and antithesis),
+# Missing Verse Dual-Lectern, and Whispering Gargoyle.
+format: 2
+scenario: { id: puzzle-vault, title: "Puzzle Vault (Scales, Lectern, Gargoyle)" }
+ruleset: { id: sdc-crawler, version: 0.1.0 }
+
+seats:
+  player: {}
+
+map: surface
+
+game:
+  roomIdx: 0
+  px: 3
+  py: 5
+  facing: 0
+  lucidity: 24
+  lucidityMax: 24
+  indexRoomIdx: 0
+  indexThesis: [0, 0]
+  roomTiles: [38]
+
+entities:
+  - id: vault0
+    kind: room
+    fields: { idx: 0, anchor: [70, 0], layout: 0, phase: 0, visited: true, nExit: 1, sExit: 1, eExit: -1, wExit: -1, wing: 0 }
+  - id: vault1
+    kind: room
+    fields: { idx: 1, anchor: [230, 0], layout: 0, phase: 0, visited: false, nExit: 0, sExit: 0, eExit: -1, wExit: -1, wing: 2 }
+
+  # Room 0: Missing Verse Dual-Lectern + Twin Scales (harmony) + Twin Scales (antithesis)
+  - id: lectern0
+    kind: feature
+    fields: { roomIdx: 0, gx: 3, gy: 2, ftype: lectern, anchor: [70, 0], anchor2: [300, 0], rewardTier: 3, clueLinked: true }
+  - id: scales_harm
+    kind: feature
+    fields: { roomIdx: 0, gx: 2, gy: 4, ftype: scales, anchor: [140, 0], stance: harmony, rewardTier: 3, clueLinked: true }
+  - id: scales_anti
+    kind: feature
+    fields: { roomIdx: 0, gx: 4, gy: 4, ftype: scales, anchor: [0, 0], stance: antithesis, rewardTier: 3, clueLinked: true }
+
+  # Room 1: Whispering Gargoyle + Brazier + Mirror
+  - id: gargoyle1
+    kind: feature
+    fields: { roomIdx: 1, gx: 3, gy: 2, ftype: gargoyle, anchor: [230, 0], anchor2: [160, 0], rewardTier: 2, clueLinked: true }
+  - id: brazier1
+    kind: feature
+    fields: { roomIdx: 1, gx: 2, gy: 4, ftype: brazier, anchor: [230, 0] }
+  - id: mirror1
+    kind: feature
+    fields: { roomIdx: 1, gx: 4, gy: 4, ftype: mirror, anchor: [140, 0] }
+
+  # Starting 7-card hand with passages capable of bridging, harmonizing, and inverting
+  - id: card0
+    kind: card
+    fields: { slot: 0, passage: [137, 0], tier: 1, charges: 1 }
+  - id: card1
+    kind: card
+    fields: { slot: 1, passage: [227, 0], tier: 1, charges: 1 }
+  - id: card2
+    kind: card
+    fields: { slot: 2, passage: [65, 0], tier: 1, charges: 1 }
+  - id: card3
+    kind: card
+    fields: { slot: 3, passage: [160, 0], tier: 1, charges: 1 }
+  - id: card4
+    kind: card
+    fields: { slot: 4, passage: [341, 0], tier: 1, charges: 1 }
+  - id: card5
+    kind: card
+    fields: { slot: 5, passage: [357, 0], tier: 2, charges: 2 }
+  - id: card6
+    kind: card
+    fields: { slot: 6, passage: [86, 0], tier: 2, charges: 2 }
+
+end:
+  - when: "game.lucidity <= 0"
+    outcome:
+      result: "'lost'"
+      steps: "game.steps"
+      words: "game.wordsSpoken"
+      clues: "game.cluesFound.size()"
+      guardians: "game.guardiansCleared"
+      puzzles: "game.puzzlesSolved"
+      shifts: "game.shiftCount"
+      paradoxes: "game.paradoxes"
+      forges: "game.forgesDone"
+      shrines: "game.shrinesUsed"
+      mirrors: "game.mirrorsUsed"
+      lucidity: "game.lucidity"
+      roomsVisited: "all.room.filter(r, r.visited).size()"
+  - when: "game.puzzlesSolved >= 4"
+    outcome:
+      result: "'win'"
+      steps: "game.steps"
+      words: "game.wordsSpoken"
+      clues: "game.cluesFound.size()"
+      guardians: "game.guardiansCleared"
+      puzzles: "game.puzzlesSolved"
+      shifts: "game.shiftCount"
+      paradoxes: "game.paradoxes"
+      forges: "game.forgesDone"
+      shrines: "game.shrinesUsed"
+      mirrors: "game.mirrorsUsed"
+      lucidity: "game.lucidity"
+      roomsVisited: "all.room.filter(r, r.visited).size()"
+
+limits: { maxDecisions: 100 }

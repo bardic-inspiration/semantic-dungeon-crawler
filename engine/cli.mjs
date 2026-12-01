@@ -3,17 +3,36 @@
 //
 //   sdc build <project> [--page]   build the surface and index.html
 //                                  (--page: reuse the surface, rebuild the page)
-//   sdc sim <project> [--games N]  play simulated games and print the figures
+//   sdc sim <project> [--games N] [--seeds N] [--scenario <id>] [--behavior <name>] [--logs] [--record]
+//                                  play simulated games and print the figures
+import { mkdirSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { buildProject } from "./build.mjs";
 import { openProject } from "./project.mjs";
-import { simulate } from "./sim.mjs";
+import { simulate, simulateBatch } from "./sim.mjs";
 
+const ENGINE = dirname(fileURLToPath(import.meta.url));
 const [command, dir, ...flags] = process.argv.slice(2);
 const flag = (name) => flags.includes(name);
-const option = (name, fallback) => (flags.includes(name) ? Number(flags[flags.indexOf(name) + 1]) : fallback);
+const strOption = (name) => {
+  const at = flags.indexOf(name);
+  return at < 0 ? undefined : flags[at + 1];
+};
+const numOption = (name, fallback) => {
+  const raw = strOption(name);
+  return raw === undefined ? fallback : Number(raw);
+};
+const listOption = (name) => {
+  const raw = strOption(name);
+  return raw === undefined ? undefined : raw.split(",").map((s) => s.trim()).filter(Boolean);
+};
 
 if (!dir || !["build", "sim"].includes(command)) {
-  console.error("usage: sdc build <project> [--page]\n       sdc sim <project> [--games N]");
+  console.error(
+    "usage: sdc build <project> [--page]\n" +
+    "       sdc sim <project> [--games N] [--seeds N] [--scenario <id>] [--behavior <name>] [--logs] [--record]",
+  );
   process.exit(2);
 }
 
@@ -21,8 +40,43 @@ try {
   if (command === "build") {
     await buildProject(dir, { pageOnly: flag("--page") });
   } else {
-    const { game } = await openProject(dir);
-    console.table(simulate(game, { games: option("--games", 60) }));
+    const { project, game } = await openProject(dir);
+    const useCoreBatch =
+      game.behaviors.byName.size > 0 ||
+      Object.keys(game.scenarios).length > 1 ||
+      flag("--seeds") ||
+      flag("--scenario") ||
+      flag("--behavior") ||
+      flag("--logs") ||
+      flag("--record");
+
+    if (!useCoreBatch) {
+      console.table(simulate(game, { games: numOption("--games", 60) }));
+    } else {
+      const writeLogs = flag("--logs");
+      const logsDir = join(ENGINE, "..", ".cache", "logs");
+      if (writeLogs) mkdirSync(logsDir, { recursive: true });
+
+      const { rows, records } = simulateBatch(game, {
+        seeds: numOption("--seeds", 40),
+        scenarios: listOption("--scenario"),
+        behaviors: listOption("--behavior"),
+        onMatch: writeLogs
+          ? ({ scenarioId, behaviorName, seed, log }) => {
+              const file = join(logsDir, `${project.config.id}.${scenarioId}.${behaviorName}.${seed}.jsonl`);
+              writeFileSync(file, log.map((e) => JSON.stringify(e)).join("\n") + "\n");
+            }
+          : undefined,
+      });
+
+      console.table(rows);
+      if (writeLogs) console.log(`Wrote ${records.length} event logs to ${logsDir}.`);
+      if (flag("--record")) {
+        const recordPath = join(project.dir, "matches.jsonl");
+        writeFileSync(recordPath, records.map((r) => JSON.stringify(r)).join("\n") + "\n");
+        console.log(`Wrote ${records.length} records to ${recordPath}.`);
+      }
+    }
   }
 } catch (error) {
   // Core lists every reason a ruleset was refused.
