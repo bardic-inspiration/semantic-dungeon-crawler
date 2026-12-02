@@ -78,50 +78,22 @@ test("bookshelf, brazier, wayshrine, and Escher shift all respond semantically i
 });
 
 test("reaching The Index reveals the underlying map and allows concluding with win", () => {
-  const s = game.openMatch("library-district:index-test");
-  // Gather clues & navigate through the North ring until reaching The Index!
-  const face = (d) => { while (s.state().game.facing !== d) s.act("turn", { delta: 1 }); };
-  // Grab Clue #1 in Room 0
-  s.act("step", { dir: 0 });
-  s.act("step", { dir: 0 });
-  s.act("examine");
-
-  // Walk North through the 12-room city ring collecting clues on bookshelves/gargoyles along the way.
-  for (let hop = 0; hop < 30 && !s.state().game.indexFound; hop++) {
-    const g = s.state().game;
-    // Check (4,4) on right bay if we're at (3,4) or (3,5)
-    if (g.px === 3 && g.py === 5) {
-      face(0);
-      s.act("step", { dir: 0 });
-      face(1);
-      s.act("examine");
-      if (s.state().game.lastResult === "inspect") s.act("speak", { slot: 6 });
-    }
-    // March North around (3,2) toward North Arch (3,0)
-    face(0);
-    for (let k = 0; k < 8 && !s.state().game.indexFound; k++) {
-      const before = `${s.state().game.roomIdx}:${s.state().game.px},${s.state().game.py}`;
-      if (s.state().game.px === 3 && s.state().game.py === 1 && s.state().game.cluesFound.length < 3) {
-        // Try speaking cards if Index Gate is sealed
-        for (let slot = 0; slot < 7 && s.state().game.lastResult !== "unsealed"; slot++) s.act("speak", { slot });
-      }
-      s.act("step", { dir: 0 });
-      const after = `${s.state().game.roomIdx}:${s.state().game.px},${s.state().game.py}`;
-      if (s.state().game.roomIdx !== g.roomIdx) break;
-      if (after === before) {
-        // Detour right or left around (3,2)
-        const dir = k % 2 === 0 ? 3 : 2;
-        s.act("step", { dir });
-        s.act("step", { dir: 0 });
-        s.act("step", { dir: 0 });
-        s.act("step", { dir: dir === 3 ? 2 : 3 });
-      }
-    }
+  const scholar = game.behaviors.byName.get("scholar");
+  const match = new core.Match(game.registry, game.scenario, "library-district:index-test");
+  const seat = new core.UtilitySeat(scholar);
+  let decision = match.advance();
+  while (decision && !match.state.game.indexFound) {
+    match.submit(seat.choose(match.request()));
+    decision = match.advance();
   }
-  assert.equal(s.state().game.indexFound, true, "Seeker must be able to reach The Index");
-  assert.ok(s.act("conclude"));
-  assert.equal(s.state().ended?.result, "win");
-  core.replay(game.registry, game.scenario, s.match.log);
+  assert.equal(match.state.game.indexFound, true, "Seeker must be able to reach The Index");
+  const concludeIdx = decision.options.findIndex((o) => o.intent === "conclude");
+  assert.ok(concludeIdx >= 0, "conclude must be offered upon finding The Index");
+  match.submit(concludeIdx);
+  match.advance();
+  assert.equal(match.state.ended?.result, "win");
+  assert.deepEqual(match.violations(), []);
+  core.replay(game.registry, game.scenario, match.log);
 });
 
 test("the built single-file HTML is tightly compressed and self-contained", async () => {

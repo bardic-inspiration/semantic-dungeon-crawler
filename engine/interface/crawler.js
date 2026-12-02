@@ -358,9 +358,23 @@ function roomName(room) {
 }
 function featureAhead(st) {
   const g = st.game;
-  const tx = g.px + DX[g.facing];
-  const ty = g.py + DY[g.facing];
-  return getRoomFeatures(st).find((f) => f.gx === tx && f.gy === ty) ?? null;
+  const room = getRoom(st, g.roomIdx);
+  const feats = getRoomFeatures(st).filter(
+    (f) => !(f.ftype === "relic" && f.state >= 2) && !(f.ftype === "guardian" && f.state >= 2),
+  );
+  const tx1 = g.px + DX[g.facing];
+  const ty1 = g.py + DY[g.facing];
+  const f1 = feats.find((f) => f.gx === tx1 && f.gy === ty1);
+  if (f1) return f1;
+  const t1 = tileAt(room, tx1, ty1);
+  const open1 = t1 === 1 || (t1 === 2 && room.phase !== 2) || (t1 === 3 && room.phase !== 0) || (t1 === 4 && room.phase !== 1);
+  if (!open1) return null;
+  const tx2 = g.px + DX[g.facing] * 2;
+  const ty2 = g.py + DY[g.facing] * 2;
+  return feats.find((f) => f.gx === tx2 && f.gy === ty2) ?? null;
+}
+function isGateSealed(g, destRoom) {
+  return Boolean(destRoom?.sealed && (g.cluesFound.length < 3 || g.guardiansCleared + g.puzzlesSolved < 2));
 }
 
 // ── Denizen Titles ───────────────────────────────────────────────────────────
@@ -403,18 +417,18 @@ function buildChronicleEntry(st) {
     return { cls: "", text: `Carved in the stones: “${passage(g.lastTarget.x).t}”` };
   }
   if (act === "index") {
-    if (res === "sealed") return { cls: "shift", text: "The iron gate holds fast against its three seals." };
+    if (res === "sealed") return { cls: "shift", text: "The iron gate demands 3 clues & 2 mastered trials (or an attuned word at the arch)." };
     if (res === "unsealed") return { cls: "ok", text: `${cardW} (${simTag}) broke the seal on ${INDEX_NAME}.` };
     if (res === "found") return { cls: "shift", text: `${INDEX_NAME} stands unveiled before you.` };
     if (res === "commune") return { cls: "res", text: `The Codex answered ${cardW} (${simTag}).` };
   }
   if (act === "wayshrine") {
-    if (res === "inversion") return { cls: "shift", text: `${pfx}Inversion leap — the waygate tore open into ${destName}.` };
+    if (res === "inversion") return { cls: "shift", text: `${pfx}Inversion leap — the waygate tore open into ${destName} (-1 Lucidity).` };
     if (res === "index_warp") return { cls: "shift", text: `${pfx}The waygate locked straight onto ${INDEX_NAME}.` };
     return { cls: "res", text: `${pfx}The waygate folded the alley into ${destName}.` };
   }
   if (act === "guardian") {
-    if (res === "befriend") return { cls: "ok", text: `${pfx}${cardW} quieted the shade — claimed [${extraW}].` };
+    if (res === "befriend") return { cls: "ok", text: `${pfx}${cardW} quieted the shade — claimed [${extraW}] (+2 Lucidity).` };
     if (res === "vanquish") return { cls: "ok", text: `${pfx}${cardW} unmade the sentinel — claimed [${extraW}].` };
     if (res === "shatter") return { cls: "res", text: `${pfx}${cardW} (${simTag}) shattered its dogma (-${g.lastPower}).` };
     if (res === "soothe") return { cls: "res", text: `${pfx}${cardW} (${simTag}) soothed its grief (-${g.lastPower}).` };
@@ -426,13 +440,13 @@ function buildChronicleEntry(st) {
     return { cls: "", text: `${pfx}${cardW} (${simTag}) grazed it (-${g.lastPower}).` };
   }
   if (act === "scales") {
-    if (res === "solved") return { cls: "ok", text: `${pfx}The scales fell level — claimed [${extraW}] & a clue.` };
-    return { cls: "anti", text: `${cardW} (${simTag}) tipped the brass beam awry.` };
+    if (res === "solved") return { cls: "ok", text: `${pfx}The scales fell level — claimed [${extraW}], clue & +2 Lucidity.` };
+    return { cls: "anti", text: `${cardW} (${simTag}) tipped the brass beam awry (-1 Lucidity).` };
   }
   if (act === "lectern") {
-    if (res === "synthesized") return { cls: "ok", text: `${pfx}${cardW} bridged both verses — forged [${extraW}].` };
+    if (res === "synthesized") return { cls: "ok", text: `${pfx}${cardW} bridged both verses — forged [${extraW}] (+3 Lucidity).` };
     if (res === "half_bridge") return { cls: "res", text: `${cardW} lit one folio — received [${extraW}].` };
-    return { cls: "anti", text: `${cardW} (${simTag}) faded between the open pages.` };
+    return { cls: "anti", text: `${cardW} (${simTag}) faded between the open pages (-1 Lucidity).` };
   }
   if (act === "gargoyle") {
     if (res === "blessed") return { cls: "ok", text: `${pfx}The gargoyle bowed — dropped [${extraW}] & whispered a clue.` };
@@ -440,21 +454,21 @@ function buildChronicleEntry(st) {
     return { cls: "res", text: `The gargoyle bartered ${cardW} for [${extraW}].` };
   }
   if (act === "brazier") {
-    return { cls: "ok", text: `${pfx}The crucible forged [${extraW}] and steadied your mind.` };
+    return { cls: "ok", text: `${pfx}The crucible forged [${extraW}] — first light steadies Lucidity & tension.` };
   }
   if (act === "mirror") {
     if (res === "elevate") return { cls: "ok", text: `${pfx}Quicksilver elevated ${cardW} into [${extraW}].` };
     return { cls: "shift", text: `${pfx}Quicksilver inverted ${cardW} into [${extraW}].` };
   }
   if (act === "bookshelf") {
-    if (res === "shake_stacks") return { cls: "shift", text: `${cardW} shook the stacks — [${extraW}] tumbled down.` };
+    if (res === "shake_stacks") return { cls: "shift", text: `${cardW} shook the stacks — [${extraW}] tumbled down (-2 Lucidity).` };
     if (res === "pull_found") return { cls: "ok", text: `${cardW} drew [${extraW}] and a clue from the stacks.` };
     return { cls: "", text: `Pulled [${extraW}] from the dust.` };
   }
   if (act === "street") {
-    if (res === "attune") return { cls: "ok", text: `${pfx}${cardW} attuned the cobbles${g.lastExtra.x !== 0 ? " & surfaced a clue" : ""}.` };
-    if (res === "fracture") return { cls: "shift", text: `${pfx}${cardW} fractured the masonry — streets shifted.` };
-    return { cls: "", text: `The stone echoed: “${extraQ}”` };
+    if (res === "attune") return { cls: "ok", text: `${pfx}${cardW} attuned the cobbles (+1 Lucidity on first attunement).` };
+    if (res === "fracture") return { cls: "shift", text: `${pfx}${cardW} fractured the masonry — streets shifted (-2 Lucidity).` };
+    return { cls: "anti", text: `Unaligned whisper drained Lucidity: “${extraQ}”` };
   }
   return null;
 }
@@ -2547,7 +2561,7 @@ function renderViewport(now) {
     const tile = tileAt(room, cx, cy);
     const open = isTileOpen(room, cx, cy);
     const destIdx = exitTarget(room, tile);
-    const sealed = destIdx >= 0 && allRooms[destIdx]?.sealed && g.cluesFound.length < 3;
+    const sealed = destIdx >= 0 && isGateSealed(g, allRooms[destIdx]);
     const feat = feats.find((f) => f.gx === cx && f.gy === cy) ?? null;
     return { cx, cy, tile, open, destIdx, sealed, feat };
   };
@@ -2704,7 +2718,7 @@ function renderMiniMap(st) {
       const py = off + y * cell;
       if (t >= 5) {
         const dest = exitTarget(room, t);
-        const sealed = dest >= 0 && allRooms[dest]?.sealed && g.cluesFound.length < 3;
+        const sealed = dest >= 0 && isGateSealed(g, allRooms[dest]);
         ctx.fillStyle = sealed ? "#534120" : "#1f3c59";
         ctx.fillRect(px + 1, py + 1, cell - 2, cell - 2);
         ctx.strokeStyle = sealed ? "#e2b668" : "#69d6ea";
@@ -2886,7 +2900,7 @@ function renderUI() {
       pName.textContent = "Stone Gargoyle";
       pQuote.textContent = `“${passage(aIdx).t}”`;
     } else if (ahead.ftype === "brazier") {
-      pName.textContent = "Crucible Brazier";
+      pName.textContent = ahead.state >= 1 ? "Crucible Brazier (Lit)" : "Crucible Brazier";
       pQuote.textContent = `“${passage(aIdx).t}”`;
     } else if (ahead.ftype === "mirror") {
       pName.textContent = "Quicksilver Mirror";
@@ -2904,10 +2918,11 @@ function renderUI() {
     }
   } else if (archDest >= 0) {
     const dest = allRooms[archDest];
-    const locked = dest?.sealed && g.cluesFound.length < 3;
+    const locked = isGateSealed(g, dest);
+    const trials = g.guardiansCleared + g.puzzlesSolved;
     pHead.hidden = false;
-    pName.textContent = locked ? `Sealed Gate (${g.cluesFound.length}/3)` : (dest.visited ? `Archway → ${roomName(dest)}` : "Shifting Archway");
-    pQuote.textContent = locked ? "Three seals bind the iron portcullis." : `“${passage(room.anchor.x).t}”`;
+    pName.textContent = locked ? `Sealed Gate (${g.cluesFound.length}/3 Clues · ${trials}/2 Trials)` : (dest.visited ? `Archway → ${roomName(dest)}` : "Shifting Archway");
+    pQuote.textContent = locked ? "Three clues and two mastered trials unbind the iron portcullis." : `“${passage(room.anchor.x).t}”`;
   } else {
     // Open street: show ONLY the street's passage without repeating the room name
     pHead.hidden = true;

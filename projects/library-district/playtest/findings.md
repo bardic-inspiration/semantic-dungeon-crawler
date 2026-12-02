@@ -202,3 +202,117 @@ Test each change **one hypothesis at a time** against `node projects/library-dis
 | **P4** | **Make Guardians Meaningful Room Chokepoints or Key-Holders**: Either require clearing at least 1 Guardian (or solving a Seal Puzzle / Guardian drop) to earn an Index Seal, or have active Guardians guard the North/inner archway so `walker_only` faces a real trade-off (fight, detour through shifting side arches, or burn a Wayshrine warp). | #3 Anti-Bypass, #4 Mechanic Engagement | Elevates Guardian combat, Mirrors, and Paradox Surges from optional side-shows to core expedition decisions. |
 | **P5** | **Tighten `midSim` (`55 → 85`) and `antiSim` (`-105 → -130`)**: With 7-card hand hit rates currently at `91.9%` (`midSim`) and `82.7%` (`antiSim`), nudging them to ~75% and ~65% increases hand-management tension and makes Mirrors (inversion) and Braziers (midpoint forging) genuinely impactful. | #6 Decision Tension, #7 Surface Calibration, #4 Engagement | Increases Mirror & Brazier usage while keeping all 9 books fair (`0` zero-hit passages). |
 | **P6** | **Reduce Spatial Navigation Tax**: Explore allowing `step` in cardinal/auto-face or interacting with adjacent features without extra `turn` clicks (or tighter 5×5 chambers for non-rotunda rooms) so semantic `speak` decisions climb from `~30%` toward `40–50%` of turns. | #5 Pacing & Agency | Cuts dead `turn` turns (currently `23%` of `expedition` and even higher in `escher-labyrinth`) without reducing strategic depth. |
+
+---
+
+## 6. v1.1 Refinement Results — All 8 Dimensions in GREEN (`62 → 95 / 100`)
+
+Implementing **P1–P5** on branch `feat/library-district-refinements` and re-running the exact same **30-seed, 1,800-match** playtest matrix (`node projects/library-district/playtest/run.mjs --seeds 30 --out .cache/playtest/library-district-v1.1`) moved every single rubric dimension into the **GREEN** band (`80–100`) with **0 invariant violations**, **0 `RuleError`s**, and **100% `core.fold(log) == match.state`**.
+
+### Changes Applied (`sdc-crawler` + `library-district` + `crawler.js`)
+1. **Layered City Topology** (`setupWorld`, `triggerShift`): Index selected from Deep Ring (`idx >= 8`), non-wraparound exits from Room 0 (`n:1, e:2, w:3, s:-1`) placing The Index 4–5 rooms deep, and bounded lateral Escher drift (`±3` depth band).
+2. **Real Lucidity Pressure & Risk-Reward**:
+   - **Escher Shift Vertigo**: `-2` Lucidity on every `triggerShift` (offset by Paradox Surge `+2` and Gargoyle `laugh_shift` `+2`).
+   - **Guardian's Toll**: `-2` Lucidity when crossing an arch out of a room with an undefeated Word-Guardian.
+   - **Failed Semantic Trials**: `-1` Lucidity on `scales:tilted`, `lectern:unaligned`, unaligned `street:whisper`, and discordant/inversion Wayshrine leaps; `bookshelf:shake_stacks` now drops to `max(0, ...)` instead of flooring at 1.
+   - **Bonfire Braziers**: First lighting of each Brazier (`feat.state == 0`) heals `+3/+2` Lucidity and resets `shiftTension = 0`; repeat uses still forge cards without infinite healing.
+   - **First-Attunement Cap**: `street:attune` grants `+1` Lucidity on first attunement and eases `shiftTension`, no longer granting free Index Clues.
+3. **Index Gating & Anti-Bypass**:
+   - Wayshrine Index-warp and sealed-arch entry require **3 Clues + 1 Guardian or Puzzle cleared** (removing the 2-clue and single-card Tier-2 Room-0 bypasses); `bookshelf:shake_stacks` draws near the shelf's anchor rather than `indexThesis`.
+4. **Threshold Calibration**: Tightened `midSim` (`55 → 80`, 7-card hit `91.9% → 85.3%`) and `antiSim` (`-105 → -125`, 7-card hit `82.7% → 72.8%`).
+5. **Pathing & UI Narration**: Balanced `novelBonus` (`±24`) in `scholar`/`wayfarer`/`iconoclast` to eliminate perimeter wandering while cleanly detouring pillars, and synced [`engine/interface/crawler.js`](../../../engine/interface/crawler.js) copy + rebuilt `projects/library-district/index.html`.
+
+### Before vs. After Rubric Scorecard (30 Seeds, 1,800 Verified Matches)
+
+| Dimension | v0 Baseline | v1.1 Refined | Delta |
+|---|---:|---:|---:|
+| **1. Skill Separation & Semantic Mastery** | 45 (RED) | **100 (GREEN)** | **+55** |
+| **2. Survival Tension & Lucidity Economy** | 5 (RED) | **100 (GREEN)** | **+95** |
+| **3. Anti-Bypass & Strategic Trade-offs** | 11 (RED) | **100 (GREEN)** | **+89** |
+| **4. Mechanic Engagement on Flagship Expedition** | 66 (YELLOW) | **92 (GREEN)** | **+26** |
+| **5. Pacing & Action-to-Meaning Ratio** | 77 (GREEN) | **80 (GREEN)** | **+3** |
+| **6. Decision Tension & Card Progression** | 100 (GREEN) | **100 (GREEN)** | **0** |
+| **7. Semantic Surface & Threshold Calibration** | 96 (GREEN) | **97 (GREEN)** | **+1** |
+| **8. Seed Fairness, Tail Variance & Escher Integrity** | 95 (GREEN) | **87 (GREEN)** | **-8** |
+| **Overall Score** | **62 (YELLOW)** | **95 (GREEN)** | **+33** |
+
+### Flagship `expedition` Comparison (30 Seeds)
+
+| Driver | v0 Win% (`p50` dec, `minLuc`) | v1.1 Win% (`p50` dec, `minLuc`) | v1.1 Lost/Healed | v1.1 Systems Used (`guards / puz / shr / frg / mir / prx`) |
+|---|---|---|---|---|
+| `scholar` | 100% (`29`, `24/24`) | **100%** (`41`, `18/24`, `p10=14`) | `8.0 / 4.4` | `1.4 / 0.8 / 2.6 / 1.3 / 0.3 / 0.6` |
+| `wayfarer` | 100% (`31`, `24/24`) | **100%** (`71`, `15/24`, `p10=9`) | `16.7 / 11.3` | `0.0 / 2.7 / 1.9 / 1.9 / 0.0 / 0.3` |
+| `iconoclast` | 100% (`27`, `20/24`) | **96.7%** (`54`, `16/24`, `p10=3`) | `16.4 / 8.9` | `1.6 / 2.1 / 2.8 / 1.4 / 0.9 / 1.1` |
+| `reader-sharp` | 100% (`37`, `24/24`) | **96.7%** (`52`, `18/24`, `p10=11`) | `11.4 / 6.4` | `1.7 / 1.5 / 3.1 / 1.5 / 0.6 / 0.4` |
+| `reader-mid` | 100% (`40`, `24/24`) | **100%** (`55`, `17/24`, `p10=11`) | `11.2 / 6.8` | `1.5 / 1.7 / 3.6 / 1.6 / 0.5 / 0.3` |
+| `reader-fuzzy` | 100% (`42`, `24/24`) | **90.0%** (`66`, `15/24`, `p10=0`) | `17.1 / 9.3` | `1.8 / 2.2 / 4.2 / 2.0 / 0.8 / 0.4` |
+| `shrine_rusher` | 100% (`25`, `24/24`) | **16.7%** (`73`, `0/24`, **83.3% loss**) | `22.6 / 0.4` | `0.0 / 0.0 / 4.0 / 0.0 / 0.0 / 0.0` |
+| `walker_only` | 100% (`46`, `24/24`) | **0.0%** (`70`, `0/24`, **100% loss**) | `26.7 / 2.7` | `0.0 / 0.0 / 0.0 / 0.0 / 0.0 / 0.0` |
+| `blind_fighter` | 86.7% (`79`, `14/24`) | **16.7%** (`82`, `0/24`, **83.3% loss**) | `31.2 / 8.2` | `2.5 / 3.9 / 0.0 / 0.0 / 0.0 / 0.5` |
+| `random` | 60.0% (`335`, `21/24`) | **0.0%** (`48`, `0/24`, **100% loss**) | `25.8 / 1.8` | `0.0 / 0.0 / 0.7 / 2.0 / 0.3 / 0.3` |
+
+### Counterfactual Verification (`core.fork` at 2 Clues, 20 Seeds)
+- From the exact same 2-clue mid-match state: `scholar` (**100%**, `50.3` dec) and `iconoclast` (**100%**, `54.0` dec) finish reliably, whereas abandoning the loop into `shrine_rusher` (**20% win**, `79.2` dec) or `walker_only` (**5% win**, `76.8` dec) fails sharply.
+
+### Remaining Design Notes from v1.1
+- **Hard modes bite**: `expedition-volatile` (`Lucidity 14, shift 4`) produces a real skill spread (`scholar 83.3%`, `reader-mid 70%`, `iconoclast 60%`, `wayfarer 30%`, `random 0%`), and `guardian-gauntlet-tight` shows a clean human-reading ladder (`scholar 100%` → `reader-sharp 100%` → `reader-mid 96.7%` → `reader-fuzzy 80%` → `blind_fighter 0%` → `random 0%`).
+- **P6 Pacing Opportunity**: Although v1.1 put all 8 dimensions into GREEN (`95/100`), `scholar`'s `speak` share on `expedition` dipped from `29.9% → 25.2%` (`navTax 68.5%`, median only `9` spoken words), and `escher-labyrinth` `navTax` remained high (`73.1%`, `scholar 63.3%` win).
+
+---
+
+## 7. v2 (P6) Pacing & Action-to-Meaning Results — `62 → 95 → 97 / 100 (GREEN)`
+
+To raise the **action-to-meaning ratio** without weakening survival tension or anti-bypass rules, v2 adds three spatial ergonomics & mastery refinements on top of v1.1 (`node projects/library-district/playtest/run.mjs --seeds 30 --out .cache/playtest/library-district-v2`, **1,800 verified matches + 60 `core.fork` counterfactuals**, **0 invariant violations**, **0 `RuleError`s**, **100% `core.fold(log) == match.state`**):
+
+### P6 Changes Applied (`sdc-crawler` + `crawler.js` + `behaviors`)
+1. **2-Tile Acoustic Reach** (`speak`, `examine`, [`featureAhead`](../../../engine/interface/crawler.js#L359-L375)): Speaking or examining checks tile 1 ahead and — if tile 1 is passable open floor with no active fixture — reaches tile 2 ahead along clear line of sight (skipping spent relics and defeated guardians). Players can address center fixtures and side bays from the courtyard foyer without taking dead approach steps.
+2. **Foyer Entry `(3,4)`** (`step`): Crossing a North Arch places the explorer at `(3,4)` instead of `(3,5)`, immediately putting the center fixture `(3,2)` within 2-tile Acoustic Reach and the flanking bays `(2,4)` / `(4,4)` directly left and right.
+3. **2-Trial Index Mastery** (`useWayshrine`, `step.gate`, [`isGateSealed`](../../../engine/interface/crawler.js#L376-L378)): Wayshrine Index-warp and sealed-arch entry require **3 Clues + 2 mastered trials** (`guardiansCleared + puzzlesSolved >= 2`; scenarios with `startingClues >= 2` keep the 1-trial bar for `wayshrine-triangulation`). This prevents 2-Tile Reach from collapsing run length while doubling combat and puzzle engagement.
+4. **Direct Bookshelf Speak & HUD Sync**: `scholar`, `wayfarer`, and `iconoclast` speak directly to Bookshelves (eliminating duplicate `examine` + `speak` turns) and target unlit Braziers (`f.state == 0`); [`engine/interface/crawler.js`](../../../engine/interface/crawler.js) syncs 2-tile targeting, `(Lit)` Brazier labels, and `3 Clues · 2 Trials` gate seal indicators.
+
+### Full Progression Scorecard: v0 → v1.1 → v2 (30 Seeds, 1,800 Matches Each)
+
+| Dimension | v0 Baseline | v1.1 (P1–P5) | v2 (P1–P6) | Total Delta |
+|---|---:|---:|---:|---:|
+| **1. Skill Separation & Semantic Mastery** | 45 (RED) | 100 (GREEN) | **100 (GREEN)** | **+55** |
+| **2. Survival Tension & Lucidity Economy** | 5 (RED) | 100 (GREEN) | **100 (GREEN)** | **+95** |
+| **3. Anti-Bypass & Strategic Trade-offs** | 11 (RED) | 100 (GREEN) | **100 (GREEN)** | **+89** |
+| **4. Mechanic Engagement on Flagship Expedition** | 66 (YELLOW) | 92 (GREEN) | **95 (GREEN)** | **+29** |
+| **5. Pacing & Action-to-Meaning Ratio** | 77 (GREEN) | 80 (GREEN) | **97 (GREEN)** | **+20** |
+| **6. Decision Tension & Card Progression** | 100 (GREEN) | 100 (GREEN) | **100 (GREEN)** | **0** |
+| **7. Semantic Surface & Threshold Calibration** | 96 (GREEN) | 97 (GREEN) | **97 (GREEN)** | **+1** |
+| **8. Seed Fairness, Tail Variance & Escher Integrity** | 95 (GREEN) | 87 (GREEN) | **90 (GREEN)** | **-5** |
+| **Overall Score** | **62 (YELLOW)** | **95 (GREEN)** | **97 (GREEN)** | **+35** |
+
+### Pacing & Action-to-Meaning Impact (`scholar`, v1.1 → v2, 30 Seeds)
+
+| Scenario | Win% (`v1.1 → v2`) | `p50` Decisions (`v1.1 → v2`) | `speak%` (`v1.1 → v2`) | `navTax%` (`step+turn`, `v1.1 → v2`) |
+|---|---|---|---|---|
+| `expedition` | 100% → **100%** | `41 → 42` (`words p50: 9 → 15`) | `25.2% → 36.4%` (**+11.2**) | `68.5% → 60.2%` (**-8.3**) |
+| `expedition-volatile` | 83.3% → **90.0%** | `49 → 40` | `24.9% → 37.2%` (**+12.3**) | `70.1% → 59.4%` (**-10.7**) |
+| `expedition-tight` | 96.7% → **93.3%** | `51 → 44` | `24.8% → 34.7%` (**+9.9**) | `70.3% → 61.9%` (**-8.4**) |
+| `wayshrine-triangulation` | 100% → **100%** | `36 → 19` | `31.8% → 40.9%` (**+9.1**) | `62.4% → 55.2%` (**-7.2**) |
+| `escher-labyrinth` | 63.3% → **70.0%** | `39 → 37` | `23.1% → 27.1%` (**+4.0**) | `73.1% → 68.6%` (**-4.5**, down from `78.2%` in v0) |
+| `guardian-gauntlet` | 100% → **100%** | `56 → 41` (**-27%**) | `27.7% → 36.7%` (**+9.0**) | `72.3% → 63.3%` (**-9.0**) |
+| `guardian-gauntlet-tight` | 100% → **100%** | `43 → 33` (**-23%**) | `31.6% → 39.6%` (**+8.0**) | `68.4% → 60.4%` (**-8.0**) |
+| `puzzle-vault` | 100% → **100%** | `25 → 19` (**-24%**) | `34.9% → 35.8%` | `65.1% → 64.2%` |
+
+### Flagship `expedition` Summary in v2 (30 Seeds)
+
+| Driver | Win% (Loss%) | Decisions `p10/p50/p90` | `minLuc` `p10/p50` | `speak%` / `navTax%` | Words `p50` (mean) | Rooms | `Lost/Heal` | Systems (`g / p / shr / frg / mir / prx`) |
+|---|---|---|---|---|---|---:|---:|---|
+| `scholar` | **100%** (0%) | `27 / 42 / 74` | `14 / 20` | `36.4% / 60.2%` | `15` (17.7) | 5.7 | `9.3 / 6.6` | `2.6 / 2.0 / 2.8 / 1.7 / 0.9 / 0.5` |
+| `wayfarer` | **96.7%** (3.3%) | `42 / 57 / 108` | `7 / 16` | `20.0% / 77.6%` | `12` (13.5) | 6.7 | `15.4 / 10.5` | `0.0 / 3.6 / 2.1 / 2.1 / 0.0 / 0.2` |
+| `iconoclast` | **100%** (0%) | `30 / 45 / 82` | `10 / 20` | `27.6% / 68.4%` | `12` (14.3) | 5.6 | `13.0 / 8.2` | `1.9 / 3.1 / 2.7 / 1.2 / 0.7 / 1.0` |
+| `reader-sharp` | **100%** (0%) | `30 / 47 / 111` | `12 / 20` | `35.0% / 62.0%` | `18` (20.6) | 6.4 | `10.8 / 7.6` | `3.2 / 2.1 / 3.6 / 1.7 / 1.1 / 0.5` |
+| `reader-mid` | **100%** (0%) | `31 / 47 / 85` | `12 / 18` | `37.8% / 59.1%` | `16` (20.3) | 6.0 | `11.6 / 7.2` | `2.9 / 1.9 / 3.0 / 1.6 / 1.2 / 0.6` |
+| `reader-fuzzy` | **100%** (0%) | `30 / 52 / 98` | `8 / 17` | `36.4% / 60.6%` | `19` (22.2) | 6.2 | `14.0 / 8.6` | `2.9 / 2.0 / 4.0 / 1.8 / 1.2 / 0.3` |
+| `shrine_rusher` | **16.7%** (83.3%) | `47 / 71 / 86` | `0 / 0` | `9.5% / 85.2%` | `6` (6.7) | 8.0 | `22.6 / 0.3` | `0.1 / 0.0 / 4.0 / 0.0 / 0.0 / 0.0` |
+| `walker_only` | **0.0%** (100%) | `56 / 66 / 76` | `0 / 0` | `5.0% / 88.8%` | `3` (3.2) | 8.7 | `26.5 / 2.5` | `0.0 / 0.0 / 0.0 / 0.0 / 0.0 / 0.0` |
+| `blind_fighter` | **20.0%** (80.0%) | `27 / 75 / 94` | `0 / 0` | `31.0% / 64.1%` | `22` (21.9) | 5.8 | `30.2 / 7.9` | `2.5 / 3.8 / 0.0 / 0.0 / 0.0 / 0.5` |
+| `random` | **0.0%** (100%) | `36 / 51 / 61` | `0 / 0` | `55.3% / 36.4%` | `27` (27.9) | 2.0 | `25.9 / 1.9` | `0.2 / 0.2 / 0.7 / 2.1 / 0.0 / 0.3` |
+
+- **Decision Tension & Card Progression (`100/100`)**: On `scholar` `speak` turns, **45.5%** are close calls (`p50` top-2 margin `46`), and Tier II/III cards account for **80.9%** of spoken words (**31.7%** Tier III).
+- **`core.fork` Counterfactuals (20 Seeds at 2 Clues)**: From the exact same mid-run state, `scholar` (**100%**, `54.1` dec) and `iconoclast` (**100%**, `53.5` dec) close out reliably, whereas pivoting to `shrine_rusher` (**10%**, `76.3` dec) or `walker_only` (**15%**, `70.2` dec) collapses into Lucidity death.
+
+

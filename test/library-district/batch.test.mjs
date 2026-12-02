@@ -91,12 +91,11 @@ test("scholar outperforms random on expedition and exercises every major semanti
   const byBeh = Object.fromEntries(exp.groups.map((g) => [g.behavior, g]));
   const scholarWins = byBeh.scholar.outcomes.win ?? 0;
   const randomWins = byBeh.random.outcomes.win ?? 0;
+  const randomLosses = byBeh.random.outcomes.lost ?? 0;
   assert.ok(scholarWins >= 8, `expected scholar >= 8/10 wins on expedition, got ${scholarWins}`);
+  assert.ok(randomWins <= 2, `expected random <= 2/10 wins on expedition, got ${randomWins}`);
   assert.ok(scholarWins > randomWins, `expected scholar (${scholarWins}) to outperform random (${randomWins}) on expedition`);
-  assert.ok(
-    byBeh.scholar.meanDecisions < byBeh.random.meanDecisions,
-    `expected scholar (${byBeh.scholar.meanDecisions}) to take fewer decisions than random (${byBeh.random.meanDecisions})`,
-  );
+  assert.ok(randomLosses >= 5, `expected random to suffer Lucidity losses (>= 5/10), got ${randomLosses}`);
 
   // Exact logHash determinism check: re-playing seed 1 reproduces the identical logHash.
   const replayCheck = playVerified(game.registry, game.scenarios.expedition, game.behaviors, 1, { player: "scholar" });
