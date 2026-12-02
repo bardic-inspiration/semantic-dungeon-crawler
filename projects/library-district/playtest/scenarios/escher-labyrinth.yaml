@@ -1,0 +1,133 @@
+# Escher Labyrinth diagnostic arena: complex shifting stone layouts (2, 4, 6, 7),
+# rapid shifts (threshold 3), phase-locked relics, and a sealed Index chamber.
+# Tests spatial navigation friction, shifting masonry impact, and unsealing.
+format: 2
+scenario: { id: escher-labyrinth, title: "Escher Labyrinth (Shifting Layouts & Sealed Index)" }
+ruleset: { id: sdc-crawler, version: 0.1.0 }
+
+seats:
+  player: {}
+
+map: surface
+
+game:
+  roomIdx: 0
+  px: 3
+  py: 5
+  facing: 0
+  lucidity: 18
+  lucidityMax: 18
+  shiftThreshold: 3
+  indexRoomIdx: 3
+  indexThesis: [320, 0]
+  roomTiles: [38]
+
+entities:
+  # 4 rooms using complex Escher layouts (Narrow Viaduct, Sunken Well, Spiral Stairwell, Chasm Overpass)
+  - id: r0
+    kind: room
+    fields: { idx: 0, anchor: [40, 0], layout: 2, phase: 0, visited: true, nExit: 1, sExit: 2, eExit: 2, wExit: 1, wing: 0 }
+  - id: r1
+    kind: room
+    fields: { idx: 1, anchor: [165, 0], layout: 4, phase: 1, visited: false, nExit: 2, sExit: 0, eExit: 3, wExit: 0, wing: 1 }
+  - id: r2
+    kind: room
+    fields: { idx: 2, anchor: [245, 0], layout: 6, phase: 2, visited: false, nExit: 3, sExit: 1, eExit: 0, wExit: 1, wing: 2 }
+  - id: r3
+    kind: room
+    fields: { idx: 3, anchor: [320, 0], layout: 7, phase: 0, visited: false, indexRoom: true, sealed: true, nExit: 0, sExit: 2, eExit: 1, wExit: 2, wing: 3 }
+
+  # Room 0: Bookshelf clue + Phase-locked relic + Brazier
+  - id: r0_shelf
+    kind: feature
+    fields: { roomIdx: 0, gx: 3, gy: 2, ftype: bookshelf, anchor: [330, 0], clueLinked: true, rewardTier: 2 }
+  - id: r0_relic
+    kind: feature
+    fields: { roomIdx: 0, gx: 5, gy: 1, ftype: relic, anchor: [325, 0], rewardTier: 3, visiblePhase: 1 }
+  - id: r0_brazier
+    kind: feature
+    fields: { roomIdx: 0, gx: 4, gy: 4, ftype: brazier, anchor: [180, 0] }
+
+  # Room 1: Guardian (polarity) + Bookshelf clue + Phase-locked relic
+  - id: r1_guard
+    kind: feature
+    fields: { roomIdx: 1, gx: 3, gy: 2, ftype: guardian, anchor: [165, 0], hp: 7, hpMax: 7, stance: polarity, rewardTier: 2, clueLinked: true }
+  - id: r1_shelf
+    kind: feature
+    fields: { roomIdx: 1, gx: 4, gy: 4, ftype: bookshelf, anchor: [315, 0], clueLinked: true, rewardTier: 2 }
+  - id: r1_relic
+    kind: feature
+    fields: { roomIdx: 1, gx: 5, gy: 1, ftype: relic, anchor: [310, 0], rewardTier: 3, visiblePhase: 2 }
+
+  # Room 2: Gargoyle (clue + shift laughter) + Scales + Wayshrine
+  - id: r2_garg
+    kind: feature
+    fields: { roomIdx: 2, gx: 3, gy: 2, ftype: gargoyle, anchor: [245, 0], anchor2: [322, 0], rewardTier: 2, clueLinked: true }
+  - id: r2_scales
+    kind: feature
+    fields: { roomIdx: 2, gx: 2, gy: 4, ftype: scales, anchor: [245, 0], stance: antithesis, rewardTier: 3, clueLinked: true }
+  - id: r2_shrine
+    kind: feature
+    fields: { roomIdx: 2, gx: 4, gy: 4, ftype: wayshrine, anchor: [245, 0] }
+
+  # Room 3: The Index Altar
+  - id: r3_altar
+    kind: feature
+    fields: { roomIdx: 3, gx: 3, gy: 2, ftype: index_gate, anchor: [320, 0], rewardTier: 3 }
+
+  # Starting 7-card hand
+  - id: card0
+    kind: card
+    fields: { slot: 0, passage: [15, 0], tier: 1, charges: 1 }
+  - id: card1
+    kind: card
+    fields: { slot: 1, passage: [110, 0], tier: 1, charges: 1 }
+  - id: card2
+    kind: card
+    fields: { slot: 2, passage: [195, 0], tier: 1, charges: 1 }
+  - id: card3
+    kind: card
+    fields: { slot: 3, passage: [260, 0], tier: 1, charges: 1 }
+  - id: card4
+    kind: card
+    fields: { slot: 4, passage: [340, 0], tier: 1, charges: 1 }
+  - id: card5
+    kind: card
+    fields: { slot: 5, passage: [85, 0], tier: 2, charges: 2 }
+  - id: card6
+    kind: card
+    fields: { slot: 6, passage: [305, 0], tier: 2, charges: 2 }
+
+end:
+  - when: "game.lucidity <= 0"
+    outcome:
+      result: "'lost'"
+      steps: "game.steps"
+      words: "game.wordsSpoken"
+      clues: "game.cluesFound.size()"
+      guardians: "game.guardiansCleared"
+      puzzles: "game.puzzlesSolved"
+      shifts: "game.shiftCount"
+      paradoxes: "game.paradoxes"
+      forges: "game.forgesDone"
+      shrines: "game.shrinesUsed"
+      mirrors: "game.mirrorsUsed"
+      lucidity: "game.lucidity"
+      roomsVisited: "all.room.filter(r, r.visited).size()"
+  - when: "game.indexConcluded"
+    outcome:
+      result: "'win'"
+      steps: "game.steps"
+      words: "game.wordsSpoken"
+      clues: "game.cluesFound.size()"
+      guardians: "game.guardiansCleared"
+      puzzles: "game.puzzlesSolved"
+      shifts: "game.shiftCount"
+      paradoxes: "game.paradoxes"
+      forges: "game.forgesDone"
+      shrines: "game.shrinesUsed"
+      mirrors: "game.mirrorsUsed"
+      lucidity: "game.lucidity"
+      roomsVisited: "all.room.filter(r, r.visited).size()"
+
+limits: { maxDecisions: 160 }

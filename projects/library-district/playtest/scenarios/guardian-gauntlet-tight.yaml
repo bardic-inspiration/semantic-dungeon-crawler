@@ -1,0 +1,124 @@
+# No-Brazier Guardian Gauntlet with tight Lucidity (14) to measure true combat
+# skill separation across oracle, noisy human-proxy, and stance-blind drivers.
+format: 2
+scenario: { id: guardian-gauntlet-tight, title: "Guardian Gauntlet Tight (No Braziers, Lucidity 14)" }
+ruleset: { id: sdc-crawler, version: 0.1.0 }
+
+seats:
+  player: {}
+
+map: surface
+
+game:
+  roomIdx: 0
+  px: 3
+  py: 5
+  facing: 0
+  lucidity: 14
+  lucidityMax: 14
+  indexRoomIdx: 0
+  indexThesis: [0, 0]
+  roomTiles: [38]
+
+entities:
+  - id: room0
+    kind: room
+    fields: { idx: 0, anchor: [0, 0], layout: 0, phase: 0, visited: true, nExit: 1, sExit: 3, eExit: 2, wExit: 2, wing: 0 }
+  - id: room1
+    kind: room
+    fields: { idx: 1, anchor: [140, 0], layout: 0, phase: 0, visited: false, nExit: 2, sExit: 0, eExit: 3, wExit: 3, wing: 1 }
+  - id: room2
+    kind: room
+    fields: { idx: 2, anchor: [230, 0], layout: 0, phase: 0, visited: false, nExit: 3, sExit: 1, eExit: 0, wExit: 0, wing: 2 }
+  - id: room3
+    kind: room
+    fields: { idx: 3, anchor: [320, 0], layout: 0, phase: 0, visited: false, nExit: 0, sExit: 2, eExit: 1, wExit: 1, wing: 3 }
+
+  # Room 0: Antithesis Guardian + Mirror (no Brazier)
+  - id: g_anti
+    kind: feature
+    fields: { roomIdx: 0, gx: 3, gy: 2, ftype: guardian, anchor: [0, 0], hp: 7, hpMax: 7, stance: antithesis, rewardTier: 2 }
+  - id: mirror0
+    kind: feature
+    fields: { roomIdx: 0, gx: 4, gy: 4, ftype: mirror, anchor: [357, 0] }
+
+  # Room 1: Harmony Guardian + Mirror
+  - id: g_harm
+    kind: feature
+    fields: { roomIdx: 1, gx: 3, gy: 2, ftype: guardian, anchor: [140, 0], hp: 7, hpMax: 7, stance: harmony, rewardTier: 2 }
+  - id: mirror1
+    kind: feature
+    fields: { roomIdx: 1, gx: 2, gy: 4, ftype: mirror, anchor: [227, 0] }
+
+  # Room 2: Polarity Guardian + Mirror
+  - id: g_pol
+    kind: feature
+    fields: { roomIdx: 2, gx: 3, gy: 2, ftype: guardian, anchor: [230, 0], hp: 7, hpMax: 7, stance: polarity, rewardTier: 3 }
+  - id: mirror2
+    kind: feature
+    fields: { roomIdx: 2, gx: 4, gy: 4, ftype: mirror, anchor: [341, 0] }
+
+  # Room 3: Collector Guardian + Mirror
+  - id: g_col
+    kind: feature
+    fields: { roomIdx: 3, gx: 3, gy: 2, ftype: guardian, anchor: [320, 0], hp: 7, hpMax: 7, stance: collector, rewardTier: 3 }
+  - id: mirror3
+    kind: feature
+    fields: { roomIdx: 3, gx: 2, gy: 4, ftype: mirror, anchor: [86, 0] }
+
+  # Starting 7-card hand spanning all 4 wings
+  - id: card0
+    kind: card
+    fields: { slot: 0, passage: [65, 0], tier: 1, charges: 1 }
+  - id: card1
+    kind: card
+    fields: { slot: 1, passage: [227, 0], tier: 1, charges: 1 }
+  - id: card2
+    kind: card
+    fields: { slot: 2, passage: [160, 0], tier: 1, charges: 1 }
+  - id: card3
+    kind: card
+    fields: { slot: 3, passage: [341, 0], tier: 1, charges: 1 }
+  - id: card4
+    kind: card
+    fields: { slot: 4, passage: [86, 0], tier: 1, charges: 1 }
+  - id: card5
+    kind: card
+    fields: { slot: 5, passage: [357, 0], tier: 2, charges: 2 }
+  - id: card6
+    kind: card
+    fields: { slot: 6, passage: [238, 0], tier: 2, charges: 2 }
+
+end:
+  - when: "game.lucidity <= 0"
+    outcome:
+      result: "'lost'"
+      steps: "game.steps"
+      words: "game.wordsSpoken"
+      clues: "game.cluesFound.size()"
+      guardians: "game.guardiansCleared"
+      puzzles: "game.puzzlesSolved"
+      shifts: "game.shiftCount"
+      paradoxes: "game.paradoxes"
+      forges: "game.forgesDone"
+      shrines: "game.shrinesUsed"
+      mirrors: "game.mirrorsUsed"
+      lucidity: "game.lucidity"
+      roomsVisited: "all.room.filter(r, r.visited).size()"
+  - when: "game.guardiansCleared >= 4"
+    outcome:
+      result: "'win'"
+      steps: "game.steps"
+      words: "game.wordsSpoken"
+      clues: "game.cluesFound.size()"
+      guardians: "game.guardiansCleared"
+      puzzles: "game.puzzlesSolved"
+      shifts: "game.shiftCount"
+      paradoxes: "game.paradoxes"
+      forges: "game.forgesDone"
+      shrines: "game.shrinesUsed"
+      mirrors: "game.mirrorsUsed"
+      lucidity: "game.lucidity"
+      roomsVisited: "all.room.filter(r, r.visited).size()"
+
+limits: { maxDecisions: 100 }
