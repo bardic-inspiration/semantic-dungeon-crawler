@@ -2,7 +2,7 @@
   "name": "semantic-dungeon-crawler",
   "version": "0.1.0",
   "private": true,
-  "description": "An engine for games played on embedding surfaces: a corpus and embeddings pipeline, rules in core, and Throughline as the included game.",
+  "description": "An engine for games played on embedding surfaces: a corpus and embeddings pipeline, rules in core, and test fixture projects.",
   "type": "module",
   "license": "MIT",
   "scripts": {
