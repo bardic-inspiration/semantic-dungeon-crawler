@@ -257,7 +257,7 @@ procedures:
         then:
           - set: { game.cluesFound: "game.cluesFound + [clue]" }
 
-  # Shifts the Escher streets: cycles room masonry phases and rotates secondary street links.
+  # Shifts the Escher streets: cycles room masonry phases, applies Escher vertigo (-2 Lucidity), and rotates nearby street links.
   triggerShift:
     do:
       - let: { roomTotal: "all.room.size()" }
@@ -265,15 +265,18 @@ procedures:
           game.shiftCount: "game.shiftCount + 1"
           game.shiftTension: 0
           game.lastShifted: true
+          game.lucidity: "max(0, game.lucidity - 2)"
       - each: r
         in: all.room
         do:
           - set: { r.phase: "(r.phase + 1) % 3" }
-          # Escher drift: side archways shift across districts while N/S keep the city connected.
-          - if: "roomTotal > 2 && r.eExit >= 0 && r.wExit >= 0 && !r.indexRoom && r.idx > 0 && (r.idx + game.shiftCount) % 2 == 0"
+          # Escher drift: side archways shift within neighboring depth tiers while N/S keep the city connected.
+          - if: "roomTotal > 2 && r.eExit >= 0 && r.wExit >= 0 && !r.indexRoom && r.idx >= 3 && (r.idx + game.shiftCount) % 2 == 0"
             then:
-              - let: { nextE: "(r.eExit + 1) % roomTotal" }
-              - let: { safeE: "nextE == r.idx ? (nextE + 1) % roomTotal : nextE" }
+              - let: { minDest: "max(1, r.idx - 3)", maxDest: "min(roomTotal - 1, r.idx + 3)" }
+              - let: { span: "max(1, maxDest - minDest + 1)" }
+              - let: { cand: "minDest + ((r.eExit + 1) % span)" }
+              - let: { safeE: "cand == r.idx ? minDest + ((cand - minDest + 1) % span) : cand" }
               - set:
                   r.eExit: r.wExit
                   r.wExit: safeE
@@ -382,9 +385,9 @@ procedures:
                 phase: "idx == 0 ? 0 : (phRoll - 1)"
                 visited: "idx == 0"
                 wing: wingVal
-      # 2. Pick The Index: among deep rooms (6..roomCount-1), the room farthest semantically from Room 0.
+      # 2. Pick The Index: among Deep Ring rooms (8..roomCount-1), the room farthest semantically from Room 0.
       - let: { startRoom: "all.room.filter(r, r.idx == 0).first()" }
-      - let: { deepRooms: "all.room.filter(r, r.idx >= 6)" }
+      - let: { deepRooms: "all.room.filter(r, r.idx >= 8)" }
       - let: { indexRoom: "sortBy(deepRooms, deepRooms.map(r, -distance(startRoom.anchor, r.anchor))).first()" }
       - set:
           indexRoom.indexRoom: true
@@ -392,16 +395,16 @@ procedures:
           indexRoom.layout: 0
           game.indexRoomIdx: indexRoom.idx
           game.indexThesis: indexRoom.anchor
-      # 3. Connect the 12 rooms in a braided 3x4 medieval street lattice with wraparound Escher loops!
+      # 3. Connect the 12 rooms in a layered depth lattice (no wraparound shortcut from Room 0 to Deep Ring).
       - each: r
         in: all.room
         do:
           - let: { i: r.idx, n: tables.roomCount }
           - set:
               r.nExit: "(i + 1) % n"
-              r.sExit: "(i + n - 1) % n"
-              r.eExit: "(i + 3) % n"
-              r.wExit: "(i + n - 3) % n"
+              r.sExit: "i == 0 ? -1 : i - 1"
+              r.eExit: "i == 0 ? 2 : i <= 7 ? i + 2 : i == 8 ? 10 : i == 9 ? 11 : i - 2"
+              r.wExit: "i == 0 ? 3 : i <= 2 ? 0 : i == 3 ? 1 : i <= 9 ? i - 2 : i - 3"
       # 4. Populate Room 0 (The Threshold Alley) with immediate rich interactions!
       - call: pickNear
         with: { target: game.indexThesis, bandFrom: 4, bandTo: 24 }
@@ -618,15 +621,16 @@ procedures:
     params: { card: card, feat: feature, curRoom: room }
     do:
       - let: { curSim: "1000 - distance(card.passage, curRoom.anchor)" }
-      - let: { idxSim: "1000 - distance(card.passage, game.indexThesis)" }
-      - let: { canUnlockIndex: "game.indexFound || game.cluesFound.size() >= 2 || (card.tier >= 2 && idxSim >= tables.highSim) || idxSim >= tables.highSim + 80" }
+      - let: { canUnlockIndex: "game.indexFound || (game.cluesFound.size() >= 3 && (game.guardiansCleared + game.puzzlesSolved >= 2 || game.startingClues >= 2))" }
       - let: { candidates: "all.room.filter(r, r.idx != curRoom.idx && (!r.sealed || canUnlockIndex))" }
       - if: "curSim <= tables.antiSim && !game.indexFound"
         then:
-          # Inversion Leap: speaking an opposite to the current room flings you to the farthest district!
+          # Inversion Leap: speaking an opposite to the current room flings you to the farthest open district (strains Lucidity & tension).
           - let: { dest: "sortBy(candidates, candidates.map(r, -distance(curRoom.anchor, r.anchor))).first()" }
           - set:
               game.shrinesUsed: "game.shrinesUsed + 1"
+              game.shiftTension: "game.shiftTension + 2"
+              game.lucidity: "max(0, game.lucidity - 1)"
               game.lastAction: "'wayshrine'"
               game.lastResult: "'inversion'"
               game.lastSim: curSim
@@ -640,6 +644,8 @@ procedures:
           - let: { destSim: "1000 - distance(card.passage, dest.anchor)" }
           - set:
               game.shrinesUsed: "game.shrinesUsed + 1"
+              game.shiftTension: "game.shiftTension + 2"
+              game.lucidity: "destSim >= tables.midSim ? game.lucidity : max(0, game.lucidity - 1)"
               game.lastAction: "'wayshrine'"
               game.lastResult: "dest.indexRoom ? 'index_warp' : 'warp'"
               game.lastSim: destSim
@@ -702,7 +708,7 @@ procedures:
               feat.state: "befriended ? 3 : 2"
               game.guardiansCleared: "game.guardiansCleared + 1"
               game.lastResult: "befriended ? 'befriend' : 'vanquish'"
-              game.lucidity: "min(game.lucidityMax, game.lucidity + (befriended ? 3 : 1))"
+              game.lucidity: "min(game.lucidityMax, game.lucidity + (befriended ? 2 : 1))"
           - call: pickNear
             with: { target: feat.anchor, bandFrom: 0, bandTo: 10 }
             as: { loot: picked }
@@ -740,7 +746,7 @@ procedures:
           - set:
               feat.state: 2
               game.puzzlesSolved: "game.puzzlesSolved + 1"
-              game.lucidity: "min(game.lucidityMax, game.lucidity + 3)"
+              game.lucidity: "min(game.lucidityMax, game.lucidity + 2)"
               game.lastResult: "'solved'"
               game.lastPower: feat.rewardTier
           - call: pickNear
@@ -757,6 +763,7 @@ procedures:
           - set:
               game.lastResult: "'tilted'"
               game.lastPower: 0
+              game.lucidity: "max(0, game.lucidity - 1)"
               game.shiftTension: "game.shiftTension + 2"
 
   attemptLectern:
@@ -775,7 +782,7 @@ procedures:
           - set:
               feat.state: 2
               game.puzzlesSolved: "game.puzzlesSolved + 1"
-              game.lucidity: "min(game.lucidityMax, game.lucidity + 4)"
+              game.lucidity: "min(game.lucidityMax, game.lucidity + 3)"
               game.lastResult: "'synthesized'"
               game.lastPower: 3
           - call: pickMidpoint
@@ -802,6 +809,7 @@ procedures:
               - set:
                   game.lastResult: "'unaligned'"
                   game.lastPower: 0
+                  game.lucidity: "max(0, game.lucidity - 1)"
 
   speakGargoyle:
     params: { card: card, feat: feature }
@@ -854,16 +862,18 @@ procedures:
     params: { card: card, feat: feature }
     do:
       # Vector-midpoint forging: blends your card with the Brazier's occult flame!
+      # First lighting restores Lucidity and calms shift tension; re-lighting still forges cards.
       - let: { sim: "1000 - distance(card.passage, feat.anchor)" }
+      - let: { freshLight: "feat.state == 0" }
       - call: pickMidpoint
         with: { a: card.passage, b: feat.anchor }
         as: { forged: picked }
       - let: { newTier: "card.tier >= 2 && sim >= tables.midSim ? 3 : (sim >= tables.midSim || card.tier >= 2 ? 2 : 1)" }
-      - let: { heal: "sim >= tables.midSim ? 3 : 2" }
+      - let: { heal: "freshLight ? (sim >= tables.midSim ? 3 : 2) : 0" }
       - set:
           feat.state: 1
           game.lucidity: "min(game.lucidityMax, game.lucidity + heal)"
-          game.shiftTension: 0
+          game.shiftTension: "freshLight ? 0 : game.shiftTension"
           game.forgesDone: "game.forgesDone + 1"
           game.lastAction: "'brazier'"
           game.lastResult: "newTier >= 3 ? 'forge_illum' : newTier == 2 ? 'forge_found' : 'warm'"
@@ -916,13 +926,13 @@ procedures:
             with: { clue: feat.anchor }
       - if: "feat.state == 0 && sim <= tables.antiSim"
         then:
-          # Violent dissonance shakes an Illuminated Relic off the high stacks (costs 2 Lucidity + triggers Shift!)
+          # Violent dissonance shakes an Illuminated Relic off the shelf's stacks (costs 2 Lucidity + triggers Shift!)
           - call: pickNear
-            with: { target: game.indexThesis, bandFrom: 0, bandTo: 18 }
+            with: { target: feat.anchor, bandFrom: 0, bandTo: 14 }
             as: { topBook: picked }
           - set:
               feat.state: 2
-              game.lucidity: "max(1, game.lucidity - 2)"
+              game.lucidity: "max(0, game.lucidity - 2)"
               game.lastResult: "'shake_stacks'"
               game.lastPower: 3
           - call: grantCard
@@ -949,14 +959,14 @@ procedures:
           game.lastAction: "'street'"
           game.lastSim: sim
           game.lastTarget: curRoom.anchor
-      # If standing in front of a sealed Index archway, a resonant word unseals The Index directly!
+      # If standing in front of a sealed Index archway, a resonant word unseals The Index once you hold 2+ Clues!
       - let: { dx: "game.facing == 1 ? 1 : game.facing == 3 ? -1 : 0" }
       - let: { dy: "game.facing == 2 ? 1 : game.facing == 0 ? -1 : 0" }
       - let: { tx: "game.px + dx", ty: "game.py + dy" }
       - let: { tile: "tx >= 0 && tx < 7 && ty >= 0 && ty < 7 ? tables.layouts[curRoom.layout][ty * 7 + tx] : 0" }
       - let: { archDest: "tile == 5 ? curRoom.nExit : tile == 6 ? curRoom.eExit : tile == 7 ? curRoom.sExit : tile == 8 ? curRoom.wExit : -1" }
       - let: { idxSim: "1000 - distance(card.passage, game.indexThesis)" }
-      - if: "archDest == game.indexRoomIdx && idxSim >= tables.midSim - (card.tier - 1) * 40"
+      - if: "archDest == game.indexRoomIdx && game.cluesFound.size() >= 2 && idxSim >= tables.midSim - (card.tier - 1) * 40"
         then:
           - let: { idxRoom: "all.room.filter(r, r.idx == game.indexRoomIdx).first()" }
           - set:
@@ -968,20 +978,14 @@ procedures:
         else:
           - if: "sim >= tables.highSim"
             then:
-              # Resonant attunement: heals Lucidity and reveals an ambient corpus clue on first attunement!
+              # Resonant attunement: calms tension and heals +1 Lucidity on first attunement of this district.
+              - let: { firstAttune: "curRoom.attuned == 0" }
               - set:
                   curRoom.attuned: "curRoom.attuned + 1"
-                  game.lucidity: "min(game.lucidityMax, game.lucidity + 2)"
+                  game.lucidity: "firstAttune ? min(game.lucidityMax, game.lucidity + 1) : game.lucidity"
+                  game.shiftTension: "max(0, game.shiftTension - 1)"
                   game.lastResult: "'attune'"
-                  game.lastPower: 2
-              - if: "curRoom.attuned == 1"
-                then:
-                  - call: pickNear
-                    with: { target: game.indexThesis, bandFrom: 4, bandTo: 30 }
-                    as: { ambClue: picked }
-                  - call: addClue
-                    with: { clue: ambClue }
-                  - set: { game.lastExtra: ambClue }
+                  game.lastPower: 1
             else:
               - if: "sim <= tables.antiSim"
                 then:
@@ -989,11 +993,15 @@ procedures:
                   - set: { game.lastResult: "'fracture'", game.lastPower: 1 }
                   - call: triggerShift
                 else:
-                  # Ambient Street Whisper: draws a corpus midpoint whisper!
+                  # Unaligned Street Whisper: speaking noise into the stone drains 1 Lucidity.
                   - call: pickMidpoint
                     with: { a: card.passage, b: curRoom.anchor }
                     as: { whisp: picked }
-                  - set: { game.lastResult: "'whisper'", game.lastExtra: whisp, game.lastPower: 1 }
+                  - set:
+                      game.lucidity: "max(0, game.lucidity - 1)"
+                      game.lastResult: "'whisper'"
+                      game.lastExtra: whisp
+                      game.lastPower: 1
 
 intents:
   turn:
@@ -1025,7 +1033,7 @@ intents:
           cel.bind(tile, tables.layouts[cur.layout][ny * 7 + nx],
           cel.bind(archDest, tile == 5 ? cur.nExit : tile == 6 ? cur.eExit : tile == 7 ? cur.sExit : tile == 8 ? cur.wExit : -1,
             archDest >= 0
-              ? all.room.exists(r, r.idx == archDest && (!r.sealed || game.cluesFound.size() >= 3))
+              ? all.room.exists(r, r.idx == archDest && (!r.sealed || (game.cluesFound.size() >= 3 && game.guardiansCleared + game.puzzlesSolved >= 2)))
               : (tile == 1 || (tile == 2 && cur.phase != 2) || (tile == 3 && cur.phase != 0) || (tile == 4 && cur.phase != 1))
                 && !all.feature.exists(f, f.roomIdx == game.roomIdx && f.gx == nx && f.gy == ny && (f.visiblePhase == -1 || f.visiblePhase == cur.phase) && f.solid)
           ))
@@ -1047,10 +1055,12 @@ intents:
         then:
           - let: { destRoom: "all.room.filter(r, r.idx == archDest).first()" }
           - let: { sx: "tile == 5 ? 3 : tile == 7 ? 3 : tile == 6 ? 1 : 5" }
-          - let: { sy: "tile == 5 ? 5 : tile == 7 ? 1 : 3" }
+          - let: { sy: "tile == 5 ? 4 : tile == 7 ? 1 : 3" }
+          - let: { liveGuard: "all.feature.exists(f, f.roomIdx == cur.idx && f.ftype == 'guardian' && f.state < 2)" }
           - set:
               game.steps: "game.steps + 1"
               game.shiftTension: "game.shiftTension + 2"
+              game.lucidity: "liveGuard ? max(0, game.lucidity - 2) : game.lucidity"
               game.lastAction: "'step'"
               game.lastResult: "'cross'"
           - call: enterRoom
@@ -1093,7 +1103,7 @@ intents:
               - call: triggerShift
 
   examine:
-    doc: Inspect what stands directly ahead, collecting free clues or dropped relics.
+    doc: Inspect what stands up to 2 tiles directly ahead along clear line of sight, collecting free clues or dropped relics.
     effects:
       - set:
           game.lastShifted: false
@@ -1102,8 +1112,13 @@ intents:
       - let: { cur: "all.room.filter(r, r.idx == game.roomIdx).first()" }
       - let: { dx: "game.facing == 1 ? 1 : game.facing == 3 ? -1 : 0" }
       - let: { dy: "game.facing == 2 ? 1 : game.facing == 0 ? -1 : 0" }
-      - let: { tx: "game.px + dx", ty: "game.py + dy" }
-      - let: { hits: "all.feature.filter(f, f.roomIdx == game.roomIdx && f.gx == tx && f.gy == ty && (f.visiblePhase == -1 || f.visiblePhase == cur.phase))" }
+      - let: { tx1: "game.px + dx", ty1: "game.py + dy" }
+      - let: { tx2: "game.px + dx * 2", ty2: "game.py + dy * 2" }
+      - let: { t1: "tx1 >= 0 && tx1 < 7 && ty1 >= 0 && ty1 < 7 ? tables.layouts[cur.layout][ty1 * 7 + tx1] : 0" }
+      - let: { open1: "t1 == 1 || (t1 == 2 && cur.phase != 2) || (t1 == 3 && cur.phase != 0) || (t1 == 4 && cur.phase != 1)" }
+      - let: { hits1: "all.feature.filter(f, f.roomIdx == game.roomIdx && f.gx == tx1 && f.gy == ty1 && (f.visiblePhase == -1 || f.visiblePhase == cur.phase) && !(f.ftype == 'relic' && f.state >= 2) && !(f.ftype == 'guardian' && f.state >= 2))" }
+      - let: { hits2: "hits1.size() == 0 && open1 && tx2 >= 0 && tx2 < 7 && ty2 >= 0 && ty2 < 7 ? all.feature.filter(f, f.roomIdx == game.roomIdx && f.gx == tx2 && f.gy == ty2 && (f.visiblePhase == -1 || f.visiblePhase == cur.phase) && !(f.ftype == 'relic' && f.state >= 2) && !(f.ftype == 'guardian' && f.state >= 2)) : []" }
+      - let: { hits: "hits1.size() > 0 ? hits1 : hits2" }
       - if: "hits.size() > 0"
         then:
           - let: { f: "hits.first()" }
@@ -1138,7 +1153,7 @@ intents:
               game.lastTarget: cur.anchor
 
   speak:
-    doc: Invoke the magical word card in `slot` (0..6) toward whatever stands ahead, or onto the street itself.
+    doc: Invoke the magical word card in `slot` (0..6) toward whatever stands up to 2 tiles ahead in clear sight, or onto the street itself.
     params:
       slot: { type: int, in: "all.card.map(c, c.slot)" }
     effects:
@@ -1155,8 +1170,13 @@ intents:
         as: { paradox: paradox, echoBonus: echoBonus }
       - let: { dx: "game.facing == 1 ? 1 : game.facing == 3 ? -1 : 0" }
       - let: { dy: "game.facing == 2 ? 1 : game.facing == 0 ? -1 : 0" }
-      - let: { tx: "game.px + dx", ty: "game.py + dy" }
-      - let: { hits: "all.feature.filter(f, f.roomIdx == game.roomIdx && f.gx == tx && f.gy == ty && (f.visiblePhase == -1 || f.visiblePhase == cur.phase))" }
+      - let: { tx1: "game.px + dx", ty1: "game.py + dy" }
+      - let: { tx2: "game.px + dx * 2", ty2: "game.py + dy * 2" }
+      - let: { t1: "tx1 >= 0 && tx1 < 7 && ty1 >= 0 && ty1 < 7 ? tables.layouts[cur.layout][ty1 * 7 + tx1] : 0" }
+      - let: { open1: "t1 == 1 || (t1 == 2 && cur.phase != 2) || (t1 == 3 && cur.phase != 0) || (t1 == 4 && cur.phase != 1)" }
+      - let: { hits1: "all.feature.filter(f, f.roomIdx == game.roomIdx && f.gx == tx1 && f.gy == ty1 && (f.visiblePhase == -1 || f.visiblePhase == cur.phase) && !(f.ftype == 'relic' && f.state >= 2) && !(f.ftype == 'guardian' && f.state >= 2))" }
+      - let: { hits2: "hits1.size() == 0 && open1 && tx2 >= 0 && tx2 < 7 && ty2 >= 0 && ty2 < 7 ? all.feature.filter(f, f.roomIdx == game.roomIdx && f.gx == tx2 && f.gy == ty2 && (f.visiblePhase == -1 || f.visiblePhase == cur.phase) && !(f.ftype == 'relic' && f.state >= 2) && !(f.ftype == 'guardian' && f.state >= 2)) : []" }
+      - let: { hits: "hits1.size() > 0 ? hits1 : hits2" }
       - if: "hits.size() > 0"
         then:
           - let: { f: "hits.first()" }

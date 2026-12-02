@@ -1,0 +1,2687 @@
+{
+  "schemaVersion": 1,
+  "project": "library-district",
+  "ruleset": "sdc-crawler",
+  "latestVersion": "v2",
+  "reproduce": "node projects/library-district/playtest/run.mjs --seeds 30",
+  "runs": [
+    {
+      "version": "v0",
+      "label": "Baseline (PR #213)",
+      "seeds": 30,
+      "totalMatches": 1800,
+      "overallScore": 62,
+      "overallGrade": "YELLOW",
+      "integrity": {
+        "invariantViolations": 0,
+        "replayDriftCount": 0
+      },
+      "dimensions": {
+        "skill-separation": {
+          "name": "1. Skill Separation & Semantic Mastery",
+          "score": 45,
+          "grade": "RED"
+        },
+        "lucidity-tension": {
+          "name": "2. Survival Tension & Lucidity Economy",
+          "score": 5,
+          "grade": "RED"
+        },
+        "strategic-tradeoffs": {
+          "name": "3. Anti-Bypass & Strategic Trade-offs",
+          "score": 11,
+          "grade": "RED"
+        },
+        "mechanic-engagement": {
+          "name": "4. Mechanic Engagement on Flagship Expedition",
+          "score": 66,
+          "grade": "YELLOW"
+        },
+        "pacing-agency": {
+          "name": "5. Pacing & Action-to-Meaning Ratio",
+          "score": 77,
+          "grade": "GREEN"
+        },
+        "decision-tension": {
+          "name": "6. Decision Tension & Card Progression",
+          "score": 100,
+          "grade": "GREEN"
+        },
+        "surface-calibration": {
+          "name": "7. Semantic Surface & Threshold Calibration",
+          "score": 96,
+          "grade": "GREEN"
+        },
+        "fairness-integrity": {
+          "name": "8. Seed Fairness, Tail Variance & Escher Integrity",
+          "score": 95,
+          "grade": "GREEN"
+        }
+      },
+      "keyScenarios": {
+        "expedition": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 13,
+              "p50": 29,
+              "p90": 71
+            },
+            "minLucidity": {
+              "p10": 20,
+              "p50": 24
+            },
+            "speakPct": 29.9,
+            "navTaxPct": 63,
+            "wordsP50": 7,
+            "wordsMean": 10.7,
+            "roomsMean": 4.1
+          },
+          "reader-mid": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 21,
+              "p50": 40,
+              "p90": 87
+            },
+            "minLucidity": {
+              "p10": 20,
+              "p50": 24
+            },
+            "wordsMean": 15.5,
+            "roomsMean": 5.4
+          },
+          "shrine_rusher": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 14,
+              "p50": 25,
+              "p90": 85
+            },
+            "minLucidity": {
+              "p10": 24,
+              "p50": 24
+            },
+            "wordsMean": 3.8,
+            "roomsMean": 5.6
+          },
+          "walker_only": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 20,
+              "p50": 46,
+              "p90": 118
+            },
+            "minLucidity": {
+              "p10": 24,
+              "p50": 24
+            },
+            "wordsMean": 1.5,
+            "roomsMean": 7.9
+          },
+          "blind_fighter": {
+            "winPct": 86.7,
+            "lossPct": 13.3,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 30,
+              "p50": 79,
+              "p90": 122
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 14
+            },
+            "wordsMean": 19.9,
+            "roomsMean": 6.4
+          },
+          "random": {
+            "winPct": 60,
+            "lossPct": 0,
+            "limitPct": 40,
+            "decisions": {
+              "p10": 70,
+              "p50": 335,
+              "p90": 400
+            },
+            "minLucidity": {
+              "p10": 16,
+              "p50": 21
+            },
+            "wordsMean": 119.6,
+            "roomsMean": 5.1
+          }
+        },
+        "escher-labyrinth": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p50": 40
+            },
+            "navTaxPct": 78.2
+          },
+          "walker_only": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p50": 27
+            }
+          },
+          "random": {
+            "winPct": 23.3,
+            "lossPct": 0
+          }
+        },
+        "guardian-gauntlet": {
+          "scholar": {
+            "winPct": 100,
+            "decisions": {
+              "p50": 59
+            }
+          },
+          "blind_fighter": {
+            "winPct": 66.7,
+            "lossPct": 33.3
+          }
+        },
+        "guardian-gauntlet-tight": {
+          "scholar": {
+            "winPct": 100,
+            "decisions": {
+              "p50": 43
+            }
+          },
+          "blind_fighter": {
+            "winPct": 23.3,
+            "lossPct": 76.7
+          }
+        },
+        "puzzle-vault": {
+          "scholar": {
+            "winPct": 100,
+            "decisions": {
+              "p50": 25
+            }
+          }
+        }
+      },
+      "counterfactuals2Clue": {
+        "forkedSeeds": 20,
+        "winPct": {
+          "scholar": 100,
+          "shrineRusher": 100,
+          "walkerOnly": 100,
+          "iconoclast": 100
+        },
+        "meanDecisions": {
+          "scholar": 35.5,
+          "shrineRusher": 45.3,
+          "walkerOnly": 69.9,
+          "iconoclast": 39.5
+        },
+        "meanRoomsVisited": {
+          "scholar": 4.1,
+          "shrineRusher": 5.5,
+          "walkerOnly": 8.8,
+          "iconoclast": 4.3
+        }
+      },
+      "changes": [
+        "Initial baseline captured in PR #213 before design refinements."
+      ]
+    },
+    {
+      "version": "v1",
+      "label": "P1-P5 First Pass (Shift Vertigo -1)",
+      "generatedAt": "2026-12-02T04:01:22.903Z",
+      "seeds": 30,
+      "totalMatches": 1800,
+      "elapsedSec": 483.4,
+      "overallScore": 89,
+      "overallGrade": "GREEN",
+      "integrity": {
+        "invariantViolations": 0,
+        "replayDriftCount": 0
+      },
+      "dimensions": {
+        "skill-separation": {
+          "name": "1. Skill Separation & Semantic Mastery",
+          "score": 98,
+          "grade": "GREEN"
+        },
+        "lucidity-tension": {
+          "name": "2. Survival Tension & Lucidity Economy",
+          "score": 58,
+          "grade": "YELLOW"
+        },
+        "strategic-tradeoffs": {
+          "name": "3. Anti-Bypass & Strategic Trade-offs",
+          "score": 100,
+          "grade": "GREEN"
+        },
+        "mechanic-engagement": {
+          "name": "4. Mechanic Engagement on Flagship Expedition",
+          "score": 91,
+          "grade": "GREEN"
+        },
+        "pacing-agency": {
+          "name": "5. Pacing & Action-to-Meaning Ratio",
+          "score": 75,
+          "grade": "GREEN"
+        },
+        "decision-tension": {
+          "name": "6. Decision Tension & Card Progression",
+          "score": 100,
+          "grade": "GREEN"
+        },
+        "surface-calibration": {
+          "name": "7. Semantic Surface & Threshold Calibration",
+          "score": 97,
+          "grade": "GREEN"
+        },
+        "fairness-integrity": {
+          "name": "8. Seed Fairness, Tail Variance & Escher Integrity",
+          "score": 92,
+          "grade": "GREEN"
+        }
+      },
+      "keyScenarios": {
+        "expedition": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 36,
+              "p50": 42,
+              "p90": 89,
+              "mean": 57.2
+            },
+            "minLucidity": {
+              "p10": 19,
+              "p50": 22
+            },
+            "speakPct": 22.2,
+            "stepPct": 54.2,
+            "turnPct": 18.5,
+            "navTaxPct": 72.7,
+            "wordsP50": 8,
+            "wordsMean": 12.7,
+            "roomsMean": 4.3
+          },
+          "wayfarer": {
+            "winPct": 96.7,
+            "lossPct": 0,
+            "limitPct": 3.3,
+            "decisions": {
+              "p10": 46,
+              "p50": 66,
+              "p90": 102,
+              "mean": 84.8
+            },
+            "minLucidity": {
+              "p10": 15,
+              "p50": 18
+            },
+            "speakPct": 14.9,
+            "stepPct": 71,
+            "turnPct": 10.8,
+            "navTaxPct": 81.8,
+            "wordsP50": 11,
+            "wordsMean": 12,
+            "roomsMean": 6
+          },
+          "iconoclast": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 40,
+              "p50": 53,
+              "p90": 95,
+              "mean": 58.3
+            },
+            "minLucidity": {
+              "p10": 12,
+              "p50": 17
+            },
+            "speakPct": 19.5,
+            "stepPct": 60,
+            "turnPct": 17.2,
+            "navTaxPct": 77.2,
+            "wordsP50": 10,
+            "wordsMean": 11.4,
+            "roomsMean": 5
+          },
+          "reader-sharp": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 39,
+              "p50": 49,
+              "p90": 89,
+              "mean": 61.6
+            },
+            "minLucidity": {
+              "p10": 17,
+              "p50": 22
+            },
+            "speakPct": 22.8,
+            "stepPct": 55.5,
+            "turnPct": 17.3,
+            "navTaxPct": 72.8,
+            "wordsP50": 10,
+            "wordsMean": 14.1,
+            "roomsMean": 4.6
+          },
+          "reader-mid": {
+            "winPct": 96.7,
+            "lossPct": 3.3,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 39,
+              "p50": 52,
+              "p90": 114,
+              "mean": 73
+            },
+            "minLucidity": {
+              "p10": 15,
+              "p50": 22
+            },
+            "speakPct": 20.8,
+            "stepPct": 58.6,
+            "turnPct": 16.8,
+            "navTaxPct": 75.4,
+            "wordsP50": 11,
+            "wordsMean": 15.2,
+            "roomsMean": 4.8
+          },
+          "reader-fuzzy": {
+            "winPct": 96.7,
+            "lossPct": 0,
+            "limitPct": 3.3,
+            "decisions": {
+              "p10": 41,
+              "p50": 66,
+              "p90": 102,
+              "mean": 76.2
+            },
+            "minLucidity": {
+              "p10": 16,
+              "p50": 19
+            },
+            "speakPct": 21.6,
+            "stepPct": 58.3,
+            "turnPct": 16.3,
+            "navTaxPct": 74.6,
+            "wordsP50": 15,
+            "wordsMean": 15,
+            "roomsMean": 4.8
+          },
+          "shrine_rusher": {
+            "winPct": 20,
+            "lossPct": 80,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 49,
+              "p50": 117,
+              "p90": 144,
+              "mean": 112.1
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 5.7,
+            "stepPct": 82.6,
+            "turnPct": 8,
+            "navTaxPct": 90.6,
+            "wordsP50": 6,
+            "wordsMean": 6.4,
+            "roomsMean": 8.9
+          },
+          "walker_only": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 99,
+              "p50": 109,
+              "p90": 129,
+              "mean": 114.2
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 2.8,
+            "stepPct": 91,
+            "turnPct": 2.2,
+            "navTaxPct": 93.2,
+            "wordsP50": 3,
+            "wordsMean": 3.2,
+            "roomsMean": 9.9
+          },
+          "blind_fighter": {
+            "winPct": 36.7,
+            "lossPct": 63.3,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 36,
+              "p50": 98,
+              "p90": 130,
+              "mean": 94.5
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 27.1,
+            "stepPct": 59,
+            "turnPct": 9.6,
+            "navTaxPct": 68.6,
+            "wordsP50": 26,
+            "wordsMean": 25.6,
+            "roomsMean": 6.9
+          },
+          "random": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 45,
+              "p50": 59,
+              "p90": 87,
+              "mean": 63.9
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 54.9,
+            "stepPct": 20.8,
+            "turnPct": 15.9,
+            "navTaxPct": 36.7,
+            "wordsP50": 32,
+            "wordsMean": 35.1,
+            "roomsMean": 2.3
+          }
+        },
+        "expedition-volatile": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 28,
+              "p50": 37,
+              "p90": 97,
+              "mean": 54.7
+            },
+            "minLucidity": {
+              "p10": 7,
+              "p50": 11
+            },
+            "speakPct": 24,
+            "stepPct": 49.9,
+            "turnPct": 19.8,
+            "navTaxPct": 69.7,
+            "wordsP50": 9,
+            "wordsMean": 13.1,
+            "roomsMean": 4.5
+          },
+          "reader-mid": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 30,
+              "p50": 55,
+              "p90": 99,
+              "mean": 60.4
+            },
+            "minLucidity": {
+              "p10": 6,
+              "p50": 9
+            },
+            "speakPct": 24.1,
+            "stepPct": 51.5,
+            "turnPct": 18.6,
+            "navTaxPct": 70.1,
+            "wordsP50": 13,
+            "wordsMean": 14.6,
+            "roomsMean": 4.8
+          },
+          "random": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 23,
+              "p50": 32,
+              "p90": 54,
+              "mean": 34.8
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 55.3,
+            "stepPct": 21.5,
+            "turnPct": 15.1,
+            "navTaxPct": 36.6,
+            "wordsP50": 17,
+            "wordsMean": 19.2,
+            "roomsMean": 1.8
+          }
+        },
+        "expedition-tight": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 30,
+              "p50": 36,
+              "p90": 71,
+              "mean": 44.6
+            },
+            "minLucidity": {
+              "p10": 8,
+              "p50": 11
+            },
+            "speakPct": 25.3,
+            "stepPct": 46.2,
+            "turnPct": 21.5,
+            "navTaxPct": 67.7,
+            "wordsP50": 8,
+            "wordsMean": 11.3,
+            "roomsMean": 4.2
+          },
+          "reader-mid": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 31,
+              "p50": 38,
+              "p90": 70,
+              "mean": 46.7
+            },
+            "minLucidity": {
+              "p10": 5,
+              "p50": 10
+            },
+            "speakPct": 26.1,
+            "stepPct": 46.6,
+            "turnPct": 20.2,
+            "navTaxPct": 66.8,
+            "wordsP50": 10,
+            "wordsMean": 12.2,
+            "roomsMean": 4.4
+          },
+          "reader-fuzzy": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 32,
+              "p50": 46,
+              "p90": 80,
+              "mean": 54.7
+            },
+            "minLucidity": {
+              "p10": 5,
+              "p50": 9
+            },
+            "speakPct": 27.5,
+            "stepPct": 45.9,
+            "turnPct": 20.5,
+            "navTaxPct": 66.4,
+            "wordsP50": 12,
+            "wordsMean": 15,
+            "roomsMean": 4.8
+          },
+          "random": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 24,
+              "p50": 33,
+              "p90": 54,
+              "mean": 35.6
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 55.5,
+            "stepPct": 21.3,
+            "turnPct": 15.3,
+            "navTaxPct": 36.6,
+            "wordsP50": 18,
+            "wordsMean": 19.8,
+            "roomsMean": 1.8
+          }
+        },
+        "wayshrine-triangulation": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 12,
+              "p50": 38,
+              "p90": 82,
+              "mean": 45
+            },
+            "minLucidity": {
+              "p10": 18,
+              "p50": 23
+            },
+            "speakPct": 31.8,
+            "stepPct": 31.3,
+            "turnPct": 31.5,
+            "navTaxPct": 62.8,
+            "wordsP50": 12,
+            "wordsMean": 14.3,
+            "roomsMean": 5.2
+          },
+          "shrine_rusher": {
+            "winPct": 30,
+            "lossPct": 70,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 15,
+              "p50": 99,
+              "p90": 126,
+              "mean": 84.2
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 5,
+            "stepPct": 83.8,
+            "turnPct": 8.1,
+            "navTaxPct": 91.9,
+            "wordsP50": 4,
+            "wordsMean": 4.2,
+            "roomsMean": 7.9
+          }
+        },
+        "escher-labyrinth": {
+          "scholar": {
+            "winPct": 76.7,
+            "lossPct": 0,
+            "limitPct": 23.3,
+            "decisions": {
+              "p10": 32,
+              "p50": 47,
+              "p90": 160,
+              "mean": 71.5
+            },
+            "minLucidity": {
+              "p10": 8,
+              "p50": 12
+            },
+            "speakPct": 17,
+            "stepPct": 70.4,
+            "turnPct": 10.3,
+            "navTaxPct": 80.7,
+            "wordsP50": 9,
+            "wordsMean": 10.1,
+            "roomsMean": 3.6
+          },
+          "reader-mid": {
+            "winPct": 80,
+            "lossPct": 0,
+            "limitPct": 20,
+            "decisions": {
+              "p10": 32,
+              "p50": 61,
+              "p90": 160,
+              "mean": 78.9
+            },
+            "minLucidity": {
+              "p10": 9,
+              "p50": 12
+            },
+            "speakPct": 17.6,
+            "stepPct": 69.1,
+            "turnPct": 10.6,
+            "navTaxPct": 79.7,
+            "wordsP50": 13,
+            "wordsMean": 12.7,
+            "roomsMean": 3.8
+          },
+          "walker_only": {
+            "winPct": 50,
+            "lossPct": 50,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 32,
+              "p50": 37,
+              "p90": 39,
+              "mean": 36.5
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 30.4,
+            "stepPct": 59.5,
+            "turnPct": 2.2,
+            "navTaxPct": 61.7,
+            "wordsP50": 13,
+            "wordsMean": 11.1,
+            "roomsMean": 3.5
+          },
+          "random": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 31,
+              "p50": 39,
+              "p90": 62,
+              "mean": 43.4
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 54.8,
+            "stepPct": 21.7,
+            "turnPct": 15.5,
+            "navTaxPct": 37.2,
+            "wordsP50": 22,
+            "wordsMean": 23.8,
+            "roomsMean": 1.7
+          }
+        },
+        "guardian-gauntlet": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 47,
+              "p50": 58,
+              "p90": 71,
+              "mean": 59.6
+            },
+            "minLucidity": {
+              "p10": 19,
+              "p50": 20
+            },
+            "speakPct": 28.3,
+            "stepPct": 53.1,
+            "turnPct": 18.6,
+            "navTaxPct": 71.7,
+            "wordsP50": 17,
+            "wordsMean": 16.9,
+            "roomsMean": 4
+          },
+          "blind_fighter": {
+            "winPct": 50,
+            "lossPct": 50,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 25,
+              "p50": 26,
+              "p90": 30,
+              "mean": 26.9
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 47.3,
+            "stepPct": 52.7,
+            "turnPct": 0,
+            "navTaxPct": 52.7,
+            "wordsP50": 13,
+            "wordsMean": 12.7,
+            "roomsMean": 3.4
+          }
+        },
+        "guardian-gauntlet-tight": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 38,
+              "p50": 43,
+              "p90": 48,
+              "mean": 43.6
+            },
+            "minLucidity": {
+              "p10": 7,
+              "p50": 8
+            },
+            "speakPct": 31.6,
+            "stepPct": 56,
+            "turnPct": 12.5,
+            "navTaxPct": 68.5,
+            "wordsP50": 14,
+            "wordsMean": 13.8,
+            "roomsMean": 4
+          },
+          "reader-mid": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 40,
+              "p50": 45,
+              "p90": 52,
+              "mean": 45.6
+            },
+            "minLucidity": {
+              "p10": 5,
+              "p50": 7
+            },
+            "speakPct": 32.1,
+            "stepPct": 55.9,
+            "turnPct": 12,
+            "navTaxPct": 67.9,
+            "wordsP50": 15,
+            "wordsMean": 14.6,
+            "roomsMean": 4
+          },
+          "reader-fuzzy": {
+            "winPct": 93.3,
+            "lossPct": 6.7,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 36,
+              "p50": 46,
+              "p90": 52,
+              "mean": 45.6
+            },
+            "minLucidity": {
+              "p10": 1,
+              "p50": 7
+            },
+            "speakPct": 32.9,
+            "stepPct": 54.6,
+            "turnPct": 12.5,
+            "navTaxPct": 67.1,
+            "wordsP50": 15,
+            "wordsMean": 15,
+            "roomsMean": 3.9
+          },
+          "blind_fighter": {
+            "winPct": 6.7,
+            "lossPct": 93.3,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 8,
+              "p50": 14,
+              "p90": 22,
+              "mean": 15.7
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 49,
+            "stepPct": 51,
+            "turnPct": 0,
+            "navTaxPct": 51,
+            "wordsP50": 7,
+            "wordsMean": 7.7,
+            "roomsMean": 2.2
+          }
+        },
+        "puzzle-vault": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 17,
+              "p50": 27,
+              "p90": 33,
+              "mean": 27.1
+            },
+            "minLucidity": {
+              "p10": 17,
+              "p50": 23
+            },
+            "speakPct": 33.7,
+            "stepPct": 50.5,
+            "turnPct": 15.8,
+            "navTaxPct": 66.3,
+            "wordsP50": 8,
+            "wordsMean": 9.1,
+            "roomsMean": 2
+          },
+          "reader-mid": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 19,
+              "p50": 29,
+              "p90": 37,
+              "mean": 28.8
+            },
+            "minLucidity": {
+              "p10": 16,
+              "p50": 23
+            },
+            "speakPct": 33.2,
+            "stepPct": 50.2,
+            "turnPct": 16.6,
+            "navTaxPct": 66.8,
+            "wordsP50": 8,
+            "wordsMean": 9.6,
+            "roomsMean": 2
+          }
+        }
+      },
+      "counterfactuals2Clue": {
+        "forkedSeeds": 20,
+        "meanDecisions": {
+          "scholar": 60,
+          "shrineRusher": 127.6,
+          "walkerOnly": 118.9,
+          "iconoclast": 68.7
+        },
+        "winPct": {
+          "scholar": 100,
+          "shrineRusher": 10,
+          "walkerOnly": 10,
+          "iconoclast": 100
+        },
+        "meanRoomsVisited": {
+          "scholar": 4.5,
+          "shrineRusher": 9.4,
+          "walkerOnly": 9.8,
+          "iconoclast": 5
+        }
+      },
+      "surfaceCalibration": {
+        "globalSimPercentiles": {
+          "p10": -158,
+          "p50": -15,
+          "p90": 169
+        },
+        "handHitPctP50": {
+          "highSim": 53.91,
+          "midSim": 85.27,
+          "antiSim": 72.77,
+          "paradoxSim": 45.18
+        },
+        "pairHitPct": {
+          "highSim": 10.57,
+          "midSim": 23.94,
+          "antiSim": 17.03,
+          "paradoxSim": 8.3
+        },
+        "passagesBelow50PctHand": {
+          "highSim": 112,
+          "antiSim": 0
+        },
+        "passagesAtZeroHits": {
+          "highSim": 0,
+          "antiSim": 0
+        },
+        "bookHandHitSpreadPts": {
+          "highSim": 9.2,
+          "antiSim": 6.3
+        }
+      },
+      "changes": [
+        "Layered non-wraparound city topology (Deep Ring index idx>=8, Room 0 exits n:1 e:2 w:3 s:-1).",
+        "Index gating (3 clues + 1 trial), Bookshelf anchor fix, first-attunement cap, Bonfire Braziers.",
+        "Tightened midSim 55->80 and antiSim -105->-125.",
+        "Mild Lucidity drain (-1 on shifts/fails) left reader-mid median minLucidity at 22/24 (Dim 2 YELLOW 58)."
+      ]
+    },
+    {
+      "version": "v1.1",
+      "label": "P1-P5 Tuned (Shift Vertigo -2 + Guardian Toll -2 + novelBonus ±24)",
+      "generatedAt": "2026-12-02T04:11:56.667Z",
+      "seeds": 30,
+      "totalMatches": 1800,
+      "elapsedSec": 421.9,
+      "overallScore": 95,
+      "overallGrade": "GREEN",
+      "integrity": {
+        "invariantViolations": 0,
+        "replayDriftCount": 0
+      },
+      "dimensions": {
+        "skill-separation": {
+          "name": "1. Skill Separation & Semantic Mastery",
+          "score": 100,
+          "grade": "GREEN"
+        },
+        "lucidity-tension": {
+          "name": "2. Survival Tension & Lucidity Economy",
+          "score": 100,
+          "grade": "GREEN"
+        },
+        "strategic-tradeoffs": {
+          "name": "3. Anti-Bypass & Strategic Trade-offs",
+          "score": 100,
+          "grade": "GREEN"
+        },
+        "mechanic-engagement": {
+          "name": "4. Mechanic Engagement on Flagship Expedition",
+          "score": 92,
+          "grade": "GREEN"
+        },
+        "pacing-agency": {
+          "name": "5. Pacing & Action-to-Meaning Ratio",
+          "score": 80,
+          "grade": "GREEN"
+        },
+        "decision-tension": {
+          "name": "6. Decision Tension & Card Progression",
+          "score": 100,
+          "grade": "GREEN"
+        },
+        "surface-calibration": {
+          "name": "7. Semantic Surface & Threshold Calibration",
+          "score": 97,
+          "grade": "GREEN"
+        },
+        "fairness-integrity": {
+          "name": "8. Seed Fairness, Tail Variance & Escher Integrity",
+          "score": 87,
+          "grade": "GREEN"
+        }
+      },
+      "keyScenarios": {
+        "expedition": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 26,
+              "p50": 41,
+              "p90": 73,
+              "mean": 50.3
+            },
+            "minLucidity": {
+              "p10": 14,
+              "p50": 18
+            },
+            "speakPct": 25.2,
+            "stepPct": 49.4,
+            "turnPct": 19,
+            "navTaxPct": 68.4,
+            "wordsP50": 9,
+            "wordsMean": 12.7,
+            "roomsMean": 4.5
+          },
+          "wayfarer": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 57,
+              "p50": 71,
+              "p90": 94,
+              "mean": 74.6
+            },
+            "minLucidity": {
+              "p10": 9,
+              "p50": 15
+            },
+            "speakPct": 16.4,
+            "stepPct": 69.2,
+            "turnPct": 9.9,
+            "navTaxPct": 79.1,
+            "wordsP50": 11,
+            "wordsMean": 12.2,
+            "roomsMean": 6.2
+          },
+          "iconoclast": {
+            "winPct": 96.7,
+            "lossPct": 3.3,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 35,
+              "p50": 54,
+              "p90": 99,
+              "mean": 64.4
+            },
+            "minLucidity": {
+              "p10": 3,
+              "p50": 16
+            },
+            "speakPct": 20,
+            "stepPct": 59.2,
+            "turnPct": 17.3,
+            "navTaxPct": 76.5,
+            "wordsP50": 10,
+            "wordsMean": 12.9,
+            "roomsMean": 5.4
+          },
+          "reader-sharp": {
+            "winPct": 96.7,
+            "lossPct": 3.3,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 35,
+              "p50": 52,
+              "p90": 93,
+              "mean": 64
+            },
+            "minLucidity": {
+              "p10": 11,
+              "p50": 18
+            },
+            "speakPct": 24.2,
+            "stepPct": 51.5,
+            "turnPct": 19,
+            "navTaxPct": 70.5,
+            "wordsP50": 11,
+            "wordsMean": 15.5,
+            "roomsMean": 5.3
+          },
+          "reader-mid": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 35,
+              "p50": 55,
+              "p90": 100,
+              "mean": 63.7
+            },
+            "minLucidity": {
+              "p10": 11,
+              "p50": 17
+            },
+            "speakPct": 25.8,
+            "stepPct": 48.5,
+            "turnPct": 20.3,
+            "navTaxPct": 68.8,
+            "wordsP50": 14,
+            "wordsMean": 16.4,
+            "roomsMean": 5.4
+          },
+          "reader-fuzzy": {
+            "winPct": 90,
+            "lossPct": 10,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 42,
+              "p50": 66,
+              "p90": 129,
+              "mean": 82.3
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 15
+            },
+            "speakPct": 25.8,
+            "stepPct": 50.4,
+            "turnPct": 19.3,
+            "navTaxPct": 69.7,
+            "wordsP50": 17,
+            "wordsMean": 21.2,
+            "roomsMean": 6.4
+          },
+          "shrine_rusher": {
+            "winPct": 16.7,
+            "lossPct": 83.3,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 49,
+              "p50": 73,
+              "p90": 89,
+              "mean": 73.8
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 8.5,
+            "stepPct": 74.7,
+            "turnPct": 11.7,
+            "navTaxPct": 86.4,
+            "wordsP50": 6,
+            "wordsMean": 6.3,
+            "roomsMean": 7.9
+          },
+          "walker_only": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 60,
+              "p50": 70,
+              "p90": 80,
+              "mean": 69.9
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 4.6,
+            "stepPct": 86.8,
+            "turnPct": 3,
+            "navTaxPct": 89.8,
+            "wordsP50": 3,
+            "wordsMean": 3.2,
+            "roomsMean": 8.7
+          },
+          "blind_fighter": {
+            "winPct": 16.7,
+            "lossPct": 83.3,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 30,
+              "p50": 82,
+              "p90": 109,
+              "mean": 76
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 26.7,
+            "stepPct": 58.9,
+            "turnPct": 9.7,
+            "navTaxPct": 68.6,
+            "wordsP50": 19,
+            "wordsMean": 20.3,
+            "roomsMean": 5.9
+          },
+          "random": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 36,
+              "p50": 48,
+              "p90": 59,
+              "mean": 48.2
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 55.8,
+            "stepPct": 20.6,
+            "turnPct": 15.3,
+            "navTaxPct": 35.9,
+            "wordsP50": 26,
+            "wordsMean": 26.9,
+            "roomsMean": 2
+          }
+        },
+        "expedition-volatile": {
+          "scholar": {
+            "winPct": 83.3,
+            "lossPct": 16.7,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 28,
+              "p50": 49,
+              "p90": 78,
+              "mean": 55.6
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 8
+            },
+            "speakPct": 24.9,
+            "stepPct": 51.3,
+            "turnPct": 18.8,
+            "navTaxPct": 70.1,
+            "wordsP50": 10,
+            "wordsMean": 13.9,
+            "roomsMean": 4.8
+          },
+          "reader-mid": {
+            "winPct": 70,
+            "lossPct": 30,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 30,
+              "p50": 44,
+              "p90": 69,
+              "mean": 50.3
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 2
+            },
+            "speakPct": 24.3,
+            "stepPct": 53.1,
+            "turnPct": 17.2,
+            "navTaxPct": 70.3,
+            "wordsP50": 11,
+            "wordsMean": 12.2,
+            "roomsMean": 4.2
+          },
+          "random": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 19,
+              "p50": 26,
+              "p90": 39,
+              "mean": 27.4
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 55.3,
+            "stepPct": 21.7,
+            "turnPct": 14.9,
+            "navTaxPct": 36.6,
+            "wordsP50": 14,
+            "wordsMean": 15.1,
+            "roomsMean": 1.4
+          }
+        },
+        "expedition-tight": {
+          "scholar": {
+            "winPct": 96.7,
+            "lossPct": 3.3,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 38,
+              "p50": 51,
+              "p90": 73,
+              "mean": 54.9
+            },
+            "minLucidity": {
+              "p10": 2,
+              "p50": 8
+            },
+            "speakPct": 24.8,
+            "stepPct": 53.2,
+            "turnPct": 17.1,
+            "navTaxPct": 70.3,
+            "wordsP50": 13,
+            "wordsMean": 13.6,
+            "roomsMean": 4.8
+          },
+          "reader-mid": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 39,
+              "p50": 50,
+              "p90": 74,
+              "mean": 54.3
+            },
+            "minLucidity": {
+              "p10": 1,
+              "p50": 6
+            },
+            "speakPct": 23.7,
+            "stepPct": 53.7,
+            "turnPct": 17.2,
+            "navTaxPct": 70.9,
+            "wordsP50": 12,
+            "wordsMean": 12.9,
+            "roomsMean": 4.6
+          },
+          "reader-fuzzy": {
+            "winPct": 93.3,
+            "lossPct": 6.7,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 36,
+              "p50": 47,
+              "p90": 77,
+              "mean": 52.3
+            },
+            "minLucidity": {
+              "p10": 2,
+              "p50": 6
+            },
+            "speakPct": 25.4,
+            "stepPct": 50.7,
+            "turnPct": 18.5,
+            "navTaxPct": 69.2,
+            "wordsP50": 11,
+            "wordsMean": 13.3,
+            "roomsMean": 4.5
+          },
+          "random": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 19,
+              "p50": 26,
+              "p90": 39,
+              "mean": 27.9
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 55.2,
+            "stepPct": 21.6,
+            "turnPct": 14.9,
+            "navTaxPct": 36.5,
+            "wordsP50": 14,
+            "wordsMean": 15.4,
+            "roomsMean": 1.5
+          }
+        },
+        "wayshrine-triangulation": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 12,
+              "p50": 36,
+              "p90": 77,
+              "mean": 43
+            },
+            "minLucidity": {
+              "p10": 15,
+              "p50": 22
+            },
+            "speakPct": 31.8,
+            "stepPct": 30.7,
+            "turnPct": 31.7,
+            "navTaxPct": 62.4,
+            "wordsP50": 12,
+            "wordsMean": 13.7,
+            "roomsMean": 5.1
+          },
+          "shrine_rusher": {
+            "winPct": 30,
+            "lossPct": 70,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 15,
+              "p50": 59,
+              "p90": 75,
+              "mean": 52.7
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 8,
+            "stepPct": 75.2,
+            "turnPct": 12.6,
+            "navTaxPct": 87.8,
+            "wordsP50": 4,
+            "wordsMean": 4.2,
+            "roomsMean": 7.2
+          }
+        },
+        "escher-labyrinth": {
+          "scholar": {
+            "winPct": 63.3,
+            "lossPct": 36.7,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 32,
+              "p50": 39,
+              "p90": 50,
+              "mean": 40
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 5
+            },
+            "speakPct": 23.1,
+            "stepPct": 61.6,
+            "turnPct": 11.5,
+            "navTaxPct": 73.1,
+            "wordsP50": 9,
+            "wordsMean": 9.2,
+            "roomsMean": 3.2
+          },
+          "reader-mid": {
+            "winPct": 63.3,
+            "lossPct": 36.7,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 32,
+              "p50": 44,
+              "p90": 57,
+              "mean": 44.7
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 1
+            },
+            "speakPct": 23.5,
+            "stepPct": 60.4,
+            "turnPct": 12,
+            "navTaxPct": 72.4,
+            "wordsP50": 10,
+            "wordsMean": 10.5,
+            "roomsMean": 3.3
+          },
+          "walker_only": {
+            "winPct": 20,
+            "lossPct": 80,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 29,
+              "p50": 31,
+              "p90": 32,
+              "mean": 30.6
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 19,
+            "stepPct": 69.9,
+            "turnPct": 2.6,
+            "navTaxPct": 72.5,
+            "wordsP50": 6,
+            "wordsMean": 5.8,
+            "roomsMean": 3.2
+          },
+          "random": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 25,
+              "p50": 31,
+              "p90": 40,
+              "mean": 31.7
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 55.5,
+            "stepPct": 22.8,
+            "turnPct": 15.1,
+            "navTaxPct": 37.9,
+            "wordsP50": 17,
+            "wordsMean": 17.6,
+            "roomsMean": 1.7
+          }
+        },
+        "guardian-gauntlet": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 47,
+              "p50": 56,
+              "p90": 68,
+              "mean": 57.2
+            },
+            "minLucidity": {
+              "p10": 17,
+              "p50": 20
+            },
+            "speakPct": 27.7,
+            "stepPct": 56.3,
+            "turnPct": 16,
+            "navTaxPct": 72.3,
+            "wordsP50": 16,
+            "wordsMean": 15.8,
+            "roomsMean": 4
+          },
+          "blind_fighter": {
+            "winPct": 43.3,
+            "lossPct": 56.7,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 19,
+              "p50": 25,
+              "p90": 30,
+              "mean": 25.5
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 47.5,
+            "stepPct": 52.5,
+            "turnPct": 0,
+            "navTaxPct": 52.5,
+            "wordsP50": 12,
+            "wordsMean": 12.1,
+            "roomsMean": 3.3
+          }
+        },
+        "guardian-gauntlet-tight": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 38,
+              "p50": 43,
+              "p90": 48,
+              "mean": 43.6
+            },
+            "minLucidity": {
+              "p10": 4,
+              "p50": 6
+            },
+            "speakPct": 31.6,
+            "stepPct": 56,
+            "turnPct": 12.5,
+            "navTaxPct": 68.5,
+            "wordsP50": 14,
+            "wordsMean": 13.8,
+            "roomsMean": 4
+          },
+          "reader-mid": {
+            "winPct": 96.7,
+            "lossPct": 3.3,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 40,
+              "p50": 45,
+              "p90": 52,
+              "mean": 45.4
+            },
+            "minLucidity": {
+              "p10": 2,
+              "p50": 5
+            },
+            "speakPct": 32.1,
+            "stepPct": 56,
+            "turnPct": 11.9,
+            "navTaxPct": 67.9,
+            "wordsP50": 15,
+            "wordsMean": 14.6,
+            "roomsMean": 4
+          },
+          "reader-fuzzy": {
+            "winPct": 80,
+            "lossPct": 20,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 35,
+              "p50": 45,
+              "p90": 51,
+              "mean": 44.1
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 3
+            },
+            "speakPct": 32.9,
+            "stepPct": 54.7,
+            "turnPct": 12.5,
+            "navTaxPct": 67.2,
+            "wordsP50": 14,
+            "wordsMean": 14.5,
+            "roomsMean": 3.8
+          },
+          "blind_fighter": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 8,
+              "p50": 14,
+              "p90": 21,
+              "mean": 15.1
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 49,
+            "stepPct": 51,
+            "turnPct": 0,
+            "navTaxPct": 51,
+            "wordsP50": 7,
+            "wordsMean": 7.4,
+            "roomsMean": 2.1
+          }
+        },
+        "puzzle-vault": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 17,
+              "p50": 25,
+              "p90": 33,
+              "mean": 27.1
+            },
+            "minLucidity": {
+              "p10": 17,
+              "p50": 22
+            },
+            "speakPct": 34.9,
+            "stepPct": 49.9,
+            "turnPct": 15.2,
+            "navTaxPct": 65.1,
+            "wordsP50": 7,
+            "wordsMean": 9.5,
+            "roomsMean": 2
+          },
+          "reader-mid": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 19,
+              "p50": 28,
+              "p90": 34,
+              "mean": 27.5
+            },
+            "minLucidity": {
+              "p10": 15,
+              "p50": 22
+            },
+            "speakPct": 34.2,
+            "stepPct": 49.9,
+            "turnPct": 15.9,
+            "navTaxPct": 65.8,
+            "wordsP50": 8,
+            "wordsMean": 9.4,
+            "roomsMean": 2
+          }
+        }
+      },
+      "counterfactuals2Clue": {
+        "forkedSeeds": 20,
+        "meanDecisions": {
+          "scholar": 50.3,
+          "shrineRusher": 79.2,
+          "walkerOnly": 76.8,
+          "iconoclast": 54
+        },
+        "winPct": {
+          "scholar": 100,
+          "shrineRusher": 20,
+          "walkerOnly": 5,
+          "iconoclast": 100
+        },
+        "meanRoomsVisited": {
+          "scholar": 4.7,
+          "shrineRusher": 7.8,
+          "walkerOnly": 8.3,
+          "iconoclast": 5.1
+        }
+      },
+      "surfaceCalibration": {
+        "globalSimPercentiles": {
+          "p10": -158,
+          "p50": -15,
+          "p90": 169
+        },
+        "handHitPctP50": {
+          "highSim": 53.91,
+          "midSim": 85.27,
+          "antiSim": 72.77,
+          "paradoxSim": 45.18
+        },
+        "pairHitPct": {
+          "highSim": 10.57,
+          "midSim": 23.94,
+          "antiSim": 17.03,
+          "paradoxSim": 8.3
+        },
+        "passagesBelow50PctHand": {
+          "highSim": 112,
+          "antiSim": 0
+        },
+        "passagesAtZeroHits": {
+          "highSim": 0,
+          "antiSim": 0
+        },
+        "bookHandHitSpreadPts": {
+          "highSim": 9.2,
+          "antiSim": 6.3
+        }
+      },
+      "changes": [
+        "Increased Escher Shift vertigo to -2 Lucidity (offset by Paradox Surge +2 and Gargoyle laugh +2).",
+        "Added Guardian Toll (-2 Lucidity when leaving a room with an undefeated Guardian).",
+        "Balanced behavior novelBonus to ±24 (eliminating escher-labyrinth pillar timeouts).",
+        "All 8 dimensions entered GREEN (95/100); remaining opportunity in P6 pacing (speak 25.2%, navTax 68.5%)."
+      ]
+    },
+    {
+      "version": "v2",
+      "label": "P1-P6 Pacing & Action-to-Meaning (2-Tile Reach + Foyer Entry + 2-Trial Mastery)",
+      "generatedAt": "2026-12-02T04:53:08.815Z",
+      "seeds": 30,
+      "totalMatches": 1800,
+      "elapsedSec": 444.9,
+      "overallScore": 97,
+      "overallGrade": "GREEN",
+      "integrity": {
+        "invariantViolations": 0,
+        "replayDriftCount": 0
+      },
+      "dimensions": {
+        "skill-separation": {
+          "name": "1. Skill Separation & Semantic Mastery",
+          "score": 100,
+          "grade": "GREEN"
+        },
+        "lucidity-tension": {
+          "name": "2. Survival Tension & Lucidity Economy",
+          "score": 100,
+          "grade": "GREEN"
+        },
+        "strategic-tradeoffs": {
+          "name": "3. Anti-Bypass & Strategic Trade-offs",
+          "score": 100,
+          "grade": "GREEN"
+        },
+        "mechanic-engagement": {
+          "name": "4. Mechanic Engagement on Flagship Expedition",
+          "score": 95,
+          "grade": "GREEN"
+        },
+        "pacing-agency": {
+          "name": "5. Pacing & Action-to-Meaning Ratio",
+          "score": 97,
+          "grade": "GREEN"
+        },
+        "decision-tension": {
+          "name": "6. Decision Tension & Card Progression",
+          "score": 100,
+          "grade": "GREEN"
+        },
+        "surface-calibration": {
+          "name": "7. Semantic Surface & Threshold Calibration",
+          "score": 97,
+          "grade": "GREEN"
+        },
+        "fairness-integrity": {
+          "name": "8. Seed Fairness, Tail Variance & Escher Integrity",
+          "score": 90,
+          "grade": "GREEN"
+        }
+      },
+      "keyScenarios": {
+        "expedition": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 27,
+              "p50": 42,
+              "p90": 74,
+              "mean": 48.6
+            },
+            "minLucidity": {
+              "p10": 14,
+              "p50": 20
+            },
+            "speakPct": 36.4,
+            "stepPct": 39.5,
+            "turnPct": 20.7,
+            "navTaxPct": 60.2,
+            "wordsP50": 15,
+            "wordsMean": 17.7,
+            "roomsMean": 5.7
+          },
+          "wayfarer": {
+            "winPct": 96.7,
+            "lossPct": 3.3,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 42,
+              "p50": 57,
+              "p90": 108,
+              "mean": 67.5
+            },
+            "minLucidity": {
+              "p10": 7,
+              "p50": 16
+            },
+            "speakPct": 20,
+            "stepPct": 65.6,
+            "turnPct": 12,
+            "navTaxPct": 77.6,
+            "wordsP50": 12,
+            "wordsMean": 13.5,
+            "roomsMean": 6.7
+          },
+          "iconoclast": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 30,
+              "p50": 45,
+              "p90": 82,
+              "mean": 51.8
+            },
+            "minLucidity": {
+              "p10": 10,
+              "p50": 20
+            },
+            "speakPct": 27.6,
+            "stepPct": 49.8,
+            "turnPct": 18.5,
+            "navTaxPct": 68.3,
+            "wordsP50": 12,
+            "wordsMean": 14.3,
+            "roomsMean": 5.6
+          },
+          "reader-sharp": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 30,
+              "p50": 47,
+              "p90": 111,
+              "mean": 58.8
+            },
+            "minLucidity": {
+              "p10": 12,
+              "p50": 20
+            },
+            "speakPct": 35,
+            "stepPct": 42.1,
+            "turnPct": 19.9,
+            "navTaxPct": 62,
+            "wordsP50": 18,
+            "wordsMean": 20.6,
+            "roomsMean": 6.4
+          },
+          "reader-mid": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 31,
+              "p50": 47,
+              "p90": 85,
+              "mean": 53.6
+            },
+            "minLucidity": {
+              "p10": 12,
+              "p50": 18
+            },
+            "speakPct": 37.8,
+            "stepPct": 39.1,
+            "turnPct": 20,
+            "navTaxPct": 59.1,
+            "wordsP50": 16,
+            "wordsMean": 20.3,
+            "roomsMean": 6
+          },
+          "reader-fuzzy": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 30,
+              "p50": 52,
+              "p90": 98,
+              "mean": 61
+            },
+            "minLucidity": {
+              "p10": 8,
+              "p50": 17
+            },
+            "speakPct": 36.4,
+            "stepPct": 39.5,
+            "turnPct": 21.1,
+            "navTaxPct": 60.6,
+            "wordsP50": 19,
+            "wordsMean": 22.2,
+            "roomsMean": 6.2
+          },
+          "shrine_rusher": {
+            "winPct": 16.7,
+            "lossPct": 83.3,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 47,
+              "p50": 71,
+              "p90": 86,
+              "mean": 70.3
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 9.5,
+            "stepPct": 72.3,
+            "turnPct": 12.9,
+            "navTaxPct": 85.2,
+            "wordsP50": 6,
+            "wordsMean": 6.7,
+            "roomsMean": 8
+          },
+          "walker_only": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 56,
+              "p50": 66,
+              "p90": 76,
+              "mean": 65.2
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 5,
+            "stepPct": 85.4,
+            "turnPct": 3.4,
+            "navTaxPct": 88.8,
+            "wordsP50": 3,
+            "wordsMean": 3.2,
+            "roomsMean": 8.7
+          },
+          "blind_fighter": {
+            "winPct": 20,
+            "lossPct": 80,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 27,
+              "p50": 75,
+              "p90": 94,
+              "mean": 70.8
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 31,
+            "stepPct": 53.6,
+            "turnPct": 10.5,
+            "navTaxPct": 64.1,
+            "wordsP50": 22,
+            "wordsMean": 21.9,
+            "roomsMean": 5.8
+          },
+          "random": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 36,
+              "p50": 51,
+              "p90": 61,
+              "mean": 50.4
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 55.3,
+            "stepPct": 21.2,
+            "turnPct": 15.2,
+            "navTaxPct": 36.4,
+            "wordsP50": 27,
+            "wordsMean": 27.9,
+            "roomsMean": 2
+          }
+        },
+        "expedition-volatile": {
+          "scholar": {
+            "winPct": 90,
+            "lossPct": 10,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 28,
+              "p50": 40,
+              "p90": 76,
+              "mean": 46.5
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 6
+            },
+            "speakPct": 37.2,
+            "stepPct": 37.5,
+            "turnPct": 21.9,
+            "navTaxPct": 59.4,
+            "wordsP50": 15,
+            "wordsMean": 17.3,
+            "roomsMean": 5.5
+          },
+          "reader-mid": {
+            "winPct": 80,
+            "lossPct": 20,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 28,
+              "p50": 38,
+              "p90": 54,
+              "mean": 40.5
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 6
+            },
+            "speakPct": 36.9,
+            "stepPct": 37.5,
+            "turnPct": 21.5,
+            "navTaxPct": 59,
+            "wordsP50": 14,
+            "wordsMean": 15,
+            "roomsMean": 4.8
+          },
+          "random": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 20,
+              "p50": 26,
+              "p90": 41,
+              "mean": 29.1
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 56.1,
+            "stepPct": 21.7,
+            "turnPct": 14.5,
+            "navTaxPct": 36.2,
+            "wordsP50": 15,
+            "wordsMean": 16.3,
+            "roomsMean": 1.5
+          }
+        },
+        "expedition-tight": {
+          "scholar": {
+            "winPct": 93.3,
+            "lossPct": 6.7,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 30,
+              "p50": 44,
+              "p90": 74,
+              "mean": 50.6
+            },
+            "minLucidity": {
+              "p10": 2,
+              "p50": 8
+            },
+            "speakPct": 34.7,
+            "stepPct": 40.6,
+            "turnPct": 21.3,
+            "navTaxPct": 61.9,
+            "wordsP50": 15,
+            "wordsMean": 17.6,
+            "roomsMean": 5.6
+          },
+          "reader-mid": {
+            "winPct": 90,
+            "lossPct": 10,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 30,
+              "p50": 44,
+              "p90": 63,
+              "mean": 45.1
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 8
+            },
+            "speakPct": 35.4,
+            "stepPct": 39,
+            "turnPct": 21.5,
+            "navTaxPct": 60.5,
+            "wordsP50": 16,
+            "wordsMean": 16,
+            "roomsMean": 5.2
+          },
+          "reader-fuzzy": {
+            "winPct": 80,
+            "lossPct": 20,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 30,
+              "p50": 38,
+              "p90": 69,
+              "mean": 46
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 5
+            },
+            "speakPct": 37.8,
+            "stepPct": 37.5,
+            "turnPct": 20.9,
+            "navTaxPct": 58.4,
+            "wordsP50": 14,
+            "wordsMean": 17.4,
+            "roomsMean": 5.2
+          },
+          "random": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 21,
+              "p50": 27,
+              "p90": 41,
+              "mean": 29.8
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 55.9,
+            "stepPct": 21.6,
+            "turnPct": 14.8,
+            "navTaxPct": 36.4,
+            "wordsP50": 15,
+            "wordsMean": 16.6,
+            "roomsMean": 1.5
+          }
+        },
+        "wayshrine-triangulation": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 5,
+              "p50": 19,
+              "p90": 62,
+              "mean": 30.2
+            },
+            "minLucidity": {
+              "p10": 16,
+              "p50": 23
+            },
+            "speakPct": 40.9,
+            "stepPct": 23.4,
+            "turnPct": 31.8,
+            "navTaxPct": 55.2,
+            "wordsP50": 10,
+            "wordsMean": 12.4,
+            "roomsMean": 4.4
+          },
+          "shrine_rusher": {
+            "winPct": 30,
+            "lossPct": 70,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 15,
+              "p50": 60,
+              "p90": 78,
+              "mean": 53.7
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 7.3,
+            "stepPct": 76.1,
+            "turnPct": 12.4,
+            "navTaxPct": 88.5,
+            "wordsP50": 4,
+            "wordsMean": 3.9,
+            "roomsMean": 7.1
+          }
+        },
+        "escher-labyrinth": {
+          "scholar": {
+            "winPct": 70,
+            "lossPct": 30,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 27,
+              "p50": 37,
+              "p90": 50,
+              "mean": 38.6
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 8
+            },
+            "speakPct": 27.1,
+            "stepPct": 56.2,
+            "turnPct": 12.3,
+            "navTaxPct": 68.5,
+            "wordsP50": 11,
+            "wordsMean": 10.5,
+            "roomsMean": 3.4
+          },
+          "reader-mid": {
+            "winPct": 86.7,
+            "lossPct": 13.3,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 24,
+              "p50": 38,
+              "p90": 53,
+              "mean": 37
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 10
+            },
+            "speakPct": 29.2,
+            "stepPct": 54.3,
+            "turnPct": 11.4,
+            "navTaxPct": 65.7,
+            "wordsP50": 10,
+            "wordsMean": 10.8,
+            "roomsMean": 3.5
+          },
+          "walker_only": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 36,
+              "p50": 37,
+              "p90": 37,
+              "mean": 36.8
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 5.4,
+            "stepPct": 85.9,
+            "turnPct": 2.7,
+            "navTaxPct": 88.6,
+            "wordsP50": 2,
+            "wordsMean": 2,
+            "roomsMean": 3
+          },
+          "random": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 25,
+              "p50": 36,
+              "p90": 42,
+              "mean": 34.6
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 54.9,
+            "stepPct": 22.1,
+            "turnPct": 15.9,
+            "navTaxPct": 38,
+            "wordsP50": 18,
+            "wordsMean": 19,
+            "roomsMean": 1.5
+          }
+        },
+        "guardian-gauntlet": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 35,
+              "p50": 41,
+              "p90": 46,
+              "mean": 41.2
+            },
+            "minLucidity": {
+              "p10": 18,
+              "p50": 22
+            },
+            "speakPct": 36.7,
+            "stepPct": 44.8,
+            "turnPct": 18.4,
+            "navTaxPct": 63.2,
+            "wordsP50": 15,
+            "wordsMean": 15.1,
+            "roomsMean": 4
+          },
+          "blind_fighter": {
+            "winPct": 43.3,
+            "lossPct": 56.7,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 18,
+              "p50": 23,
+              "p90": 27,
+              "mean": 23.3
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 52.1,
+            "stepPct": 47.9,
+            "turnPct": 0,
+            "navTaxPct": 47.9,
+            "wordsP50": 12,
+            "wordsMean": 12.1,
+            "roomsMean": 3.3
+          }
+        },
+        "guardian-gauntlet-tight": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 31,
+              "p50": 33,
+              "p90": 34,
+              "mean": 32.7
+            },
+            "minLucidity": {
+              "p10": 6,
+              "p50": 10
+            },
+            "speakPct": 39.6,
+            "stepPct": 44.3,
+            "turnPct": 16.1,
+            "navTaxPct": 60.4,
+            "wordsP50": 13,
+            "wordsMean": 12.9,
+            "roomsMean": 4
+          },
+          "reader-mid": {
+            "winPct": 96.7,
+            "lossPct": 3.3,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 30,
+              "p50": 33,
+              "p90": 35,
+              "mean": 33.2
+            },
+            "minLucidity": {
+              "p10": 4,
+              "p50": 8
+            },
+            "speakPct": 40.1,
+            "stepPct": 45.2,
+            "turnPct": 14.7,
+            "navTaxPct": 59.9,
+            "wordsP50": 14,
+            "wordsMean": 13.3,
+            "roomsMean": 4
+          },
+          "reader-fuzzy": {
+            "winPct": 93.3,
+            "lossPct": 6.7,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 32,
+              "p50": 34,
+              "p90": 36,
+              "mean": 33.8
+            },
+            "minLucidity": {
+              "p10": 1,
+              "p50": 6
+            },
+            "speakPct": 41.9,
+            "stepPct": 43.9,
+            "turnPct": 14.2,
+            "navTaxPct": 58.1,
+            "wordsP50": 14,
+            "wordsMean": 14.2,
+            "roomsMean": 3.9
+          },
+          "blind_fighter": {
+            "winPct": 0,
+            "lossPct": 100,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 8,
+              "p50": 13,
+              "p90": 19,
+              "mean": 14
+            },
+            "minLucidity": {
+              "p10": 0,
+              "p50": 0
+            },
+            "speakPct": 53,
+            "stepPct": 47,
+            "turnPct": 0,
+            "navTaxPct": 47,
+            "wordsP50": 7,
+            "wordsMean": 7.4,
+            "roomsMean": 2.1
+          }
+        },
+        "puzzle-vault": {
+          "scholar": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 17,
+              "p50": 19,
+              "p90": 26,
+              "mean": 21.8
+            },
+            "minLucidity": {
+              "p10": 17,
+              "p50": 22
+            },
+            "speakPct": 35.8,
+            "stepPct": 49.5,
+            "turnPct": 14.7,
+            "navTaxPct": 64.2,
+            "wordsP50": 6,
+            "wordsMean": 7.8,
+            "roomsMean": 2
+          },
+          "reader-mid": {
+            "winPct": 100,
+            "lossPct": 0,
+            "limitPct": 0,
+            "decisions": {
+              "p10": 19,
+              "p50": 23,
+              "p90": 26,
+              "mean": 22.8
+            },
+            "minLucidity": {
+              "p10": 18,
+              "p50": 22
+            },
+            "speakPct": 34.5,
+            "stepPct": 51.2,
+            "turnPct": 14.3,
+            "navTaxPct": 65.5,
+            "wordsP50": 7,
+            "wordsMean": 7.9,
+            "roomsMean": 2
+          }
+        }
+      },
+      "counterfactuals2Clue": {
+        "forkedSeeds": 20,
+        "meanDecisions": {
+          "scholar": 54.1,
+          "shrineRusher": 76.3,
+          "walkerOnly": 70.2,
+          "iconoclast": 53.5
+        },
+        "winPct": {
+          "scholar": 100,
+          "shrineRusher": 10,
+          "walkerOnly": 15,
+          "iconoclast": 100
+        },
+        "meanRoomsVisited": {
+          "scholar": 6,
+          "shrineRusher": 8.2,
+          "walkerOnly": 8.3,
+          "iconoclast": 5.9
+        }
+      },
+      "surfaceCalibration": {
+        "globalSimPercentiles": {
+          "p10": -158,
+          "p50": -15,
+          "p90": 169
+        },
+        "handHitPctP50": {
+          "highSim": 53.91,
+          "midSim": 85.27,
+          "antiSim": 72.77,
+          "paradoxSim": 45.18
+        },
+        "pairHitPct": {
+          "highSim": 10.57,
+          "midSim": 23.94,
+          "antiSim": 17.03,
+          "paradoxSim": 8.3
+        },
+        "passagesBelow50PctHand": {
+          "highSim": 112,
+          "antiSim": 0
+        },
+        "passagesAtZeroHits": {
+          "highSim": 0,
+          "antiSim": 0
+        },
+        "bookHandHitSpreadPts": {
+          "highSim": 9.2,
+          "antiSim": 6.3
+        }
+      },
+      "changes": [
+        "Added 2-Tile Acoustic Reach for speak & examine over clear open floor (synced in crawler.js featureAhead).",
+        "Foyer Entry (3,4) on North Arch crossing putting center fixture & flanking bays in immediate reach.",
+        "Raised Index mastery gate to 3 Clues + 2 Trials (guardiansCleared + puzzlesSolved >= 2).",
+        "Direct Bookshelf speak & unlit Brazier targeting in behaviors; synced (Lit) & 3/3·2/2 HUD in crawler.js."
+      ]
+    }
+  ]
+}

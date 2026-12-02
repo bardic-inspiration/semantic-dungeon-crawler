@@ -16,8 +16,8 @@ tables:
 
   # Calibrated for 72-dim mean-centered MiniLM cosine similarities (-450..+700).
   highSim: 165
-  midSim: 55
-  antiSim: -105
+  midSim: 80
+  antiSim: -125
   paradoxSim: -170
   shiftThreshold: 7
 
