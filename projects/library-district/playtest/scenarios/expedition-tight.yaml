@@ -1,0 +1,49 @@
+# Tight-budget procedural expedition: Lucidity 14, faster Escher shifts (5),
+# and stricter 200-decision cap to test skill separation under pressure.
+format: 2
+scenario: { id: expedition-tight, title: "Tight Expedition (Lucidity 14, Cap 200)" }
+ruleset: { id: sdc-crawler, version: 0.1.0 }
+
+seats:
+  player: {}
+
+map: surface
+
+game:
+  lucidity: 14
+  lucidityMax: 14
+  shiftThreshold: 5
+
+end:
+  - when: "game.lucidity <= 0"
+    outcome:
+      result: "'lost'"
+      steps: "game.steps"
+      words: "game.wordsSpoken"
+      clues: "game.cluesFound.size()"
+      guardians: "game.guardiansCleared"
+      puzzles: "game.puzzlesSolved"
+      shifts: "game.shiftCount"
+      paradoxes: "game.paradoxes"
+      forges: "game.forgesDone"
+      shrines: "game.shrinesUsed"
+      mirrors: "game.mirrorsUsed"
+      lucidity: "game.lucidity"
+      roomsVisited: "all.room.filter(r, r.visited).size()"
+  - when: "game.indexConcluded"
+    outcome:
+      result: "'win'"
+      steps: "game.steps"
+      words: "game.wordsSpoken"
+      clues: "game.cluesFound.size()"
+      guardians: "game.guardiansCleared"
+      puzzles: "game.puzzlesSolved"
+      shifts: "game.shiftCount"
+      paradoxes: "game.paradoxes"
+      forges: "game.forgesDone"
+      shrines: "game.shrinesUsed"
+      mirrors: "game.mirrorsUsed"
+      lucidity: "game.lucidity"
+      roomsVisited: "all.room.filter(r, r.visited).size()"
+
+limits: { maxDecisions: 200 }

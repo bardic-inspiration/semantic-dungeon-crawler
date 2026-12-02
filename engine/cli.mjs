@@ -3,14 +3,15 @@
 //
 //   sdc build <project> [--page]   build the surface and index.html
 //                                  (--page: reuse the surface, rebuild the page)
-//   sdc sim <project> [--games N] [--seeds N] [--scenario <id>] [--behavior <name>] [--logs] [--record]
+//   sdc sim <project> [--games N] [--seeds N] [--seed-start N] [--scenario <id>] [--behavior <name>] [--noise <0..1>] [--logs] [--record]
 //                                  play simulated games and print the figures
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildProject } from "./build.mjs";
+import { core } from "./game.mjs";
 import { openProject } from "./project.mjs";
-import { simulate, simulateBatch } from "./sim.mjs";
+import { noisySeat, simulate, simulateBatch } from "./sim.mjs";
 
 const ENGINE = dirname(fileURLToPath(import.meta.url));
 const [command, dir, ...flags] = process.argv.slice(2);
@@ -31,7 +32,7 @@ const listOption = (name) => {
 if (!dir || !["build", "sim"].includes(command)) {
   console.error(
     "usage: sdc build <project> [--page]\n" +
-    "       sdc sim <project> [--games N] [--seeds N] [--scenario <id>] [--behavior <name>] [--logs] [--record]",
+    "       sdc sim <project> [--games N] [--seeds N] [--seed-start N] [--scenario <id>] [--behavior <name>] [--noise <0..1>] [--logs] [--record]",
   );
   process.exit(2);
 }
@@ -45,8 +46,10 @@ try {
       game.behaviors.byName.size > 0 ||
       Object.keys(game.scenarios).length > 1 ||
       flag("--seeds") ||
+      flag("--seed-start") ||
       flag("--scenario") ||
       flag("--behavior") ||
+      flag("--noise") ||
       flag("--logs") ||
       flag("--record");
 
@@ -57,10 +60,22 @@ try {
       const logsDir = join(ENGINE, "..", ".cache", "logs");
       if (writeLogs) mkdirSync(logsDir, { recursive: true });
 
+      const noise = numOption("--noise", 0);
+      const requestedBehaviors = listOption("--behavior");
+      const resolvedBehaviors = noise > 0
+        ? (requestedBehaviors ?? [...game.behaviors.byName.keys()]).map((name) => {
+            if (name === "random") return "random";
+            const spec = game.behaviors.byName.get(name);
+            if (!spec) throw new Error(`unknown behavior "${name}"`);
+            return noisySeat(new core.UtilitySeat(spec), { noise, name: `${name}~${Math.round(noise * 100)}` });
+          })
+        : requestedBehaviors;
+
       const { rows, records } = simulateBatch(game, {
         seeds: numOption("--seeds", 40),
+        seedStart: numOption("--seed-start", 1),
         scenarios: listOption("--scenario"),
-        behaviors: listOption("--behavior"),
+        behaviors: resolvedBehaviors,
         onMatch: writeLogs
           ? ({ scenarioId, behaviorName, seed, log }) => {
               const file = join(logsDir, `${project.config.id}.${scenarioId}.${behaviorName}.${seed}.jsonl`);
